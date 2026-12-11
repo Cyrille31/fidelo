@@ -9,6 +9,21 @@
 
 package com.cgexcel.fidelo.ui.grille
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.cgexcel.fidelo.backup.Sauvegarde
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,7 +81,20 @@ import com.cgexcel.fidelo.ui.theme.RougeFidelo
 fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit) {
     val vm = fideloViewModel { GrilleViewModel(it) }
     val sections by vm.sections.collectAsState()
+    val sauvegarde by vm.sauvegarde.collectAsState()
     val app = fideloApp()
+
+    val bandeau = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) { vm.messages.collect { bandeau.showSnackbar(it) } }
+    var menu by remember { mutableStateOf(false) }
+
+    // Sélecteur de fichiers d'Android : où enregistrer, quel fichier relire.
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        uri?.let(vm::exporter)
+    }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(vm::lire)
+    }
 
     // Au tout premier lancement seulement, on demande l'accès à la position
     // (« pendant l'utilisation de l'application »). En cas de refus, on ne
@@ -82,7 +110,32 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit) {
     }
 
     Scaffold(
-        topBar = { BarreFidelo("Fidélo") },
+        topBar = {
+            BarreFidelo("Fidélo") {
+                Box {
+                    IconButton(onClick = { menu = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = "Menu")
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Exporter une sauvegarde") },
+                            onClick = {
+                                menu = false
+                                exporter.launch(Sauvegarde.nomParDefaut())
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Importer une sauvegarde") },
+                            onClick = {
+                                menu = false
+                                importer.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                            },
+                        )
+                    }
+                }
+            }
+        },
+        snackbarHost = { SnackbarHost(bandeau) },
         floatingActionButton = {
             FloatingActionButton(onClick = onAjouter, containerColor = RougeFidelo, contentColor = Color.White) {
                 Icon(Icons.Filled.Add, contentDescription = "Ajouter une carte")
@@ -132,6 +185,8 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit) {
             }
         }
     }
+
+    DialoguesSauvegarde(sauvegarde, vm)
 }
 
 @Composable
@@ -182,5 +237,57 @@ private fun TuileCarte(carte: Carte, distance: Int?, onClick: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
         }
+    }
+}
+
+/** Fenêtres de l'import : attente, choix remplacer / fusionner, confirmation. */
+@Composable
+private fun DialoguesSauvegarde(etat: EtatSauvegarde, vm: GrilleViewModel) {
+    when (etat) {
+        EtatSauvegarde.Repos -> Unit
+        is EtatSauvegarde.Travail -> AlertDialog(
+            onDismissRequest = {},
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(24.dp))
+                    Spacer(Modifier.width(16.dp))
+                    Text(etat.message)
+                }
+            },
+            confirmButton = {},
+        )
+        is EtatSauvegarde.Choix -> AlertDialog(
+            onDismissRequest = vm::annuler,
+            title = { Text("Importer ${etat.contenu.cartes.size} carte(s)") },
+            text = {
+                Text(
+                    "Fusionner : les cartes de la sauvegarde s'ajoutent à vos ${etat.actuelles} carte(s). " +
+                        "Une carte déjà présente (même numéro) est gardée telle quelle ; seuls ses lieux " +
+                        "manquants sont ajoutés.\n\n" +
+                        "Remplacer : vos ${etat.actuelles} carte(s) actuelle(s) sont effacées et remplacées " +
+                        "par celles de la sauvegarde.",
+                )
+            },
+            confirmButton = { TextButton(onClick = vm::fusionner) { Text("Fusionner") } },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = vm::annuler) { Text("Annuler") }
+                    TextButton(onClick = vm::demanderRemplacement) { Text("Remplacer") }
+                }
+            },
+        )
+        is EtatSauvegarde.ConfirmerRemplacement -> AlertDialog(
+            onDismissRequest = vm::annuler,
+            title = { Text("Tout remplacer ?") },
+            text = {
+                Text(
+                    "Vos ${etat.actuelles} carte(s) actuelle(s), leurs lieux et leurs images seront " +
+                        "définitivement effacés, puis remplacés par les ${etat.contenu.cartes.size} carte(s) " +
+                        "de la sauvegarde.",
+                )
+            },
+            confirmButton = { TextButton(onClick = vm::remplacer) { Text("Tout remplacer") } },
+            dismissButton = { TextButton(onClick = vm::annuler) { Text("Annuler") } },
+        )
     }
 }

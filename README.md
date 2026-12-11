@@ -22,7 +22,7 @@ la branche `main` ; il n'y a rien à installer sur votre ordinateur.
 Les mises à jour s'installent **par-dessus** la version précédente sans perdre
 vos cartes : tous les APK sont signés avec la même clé (`app/debug.keystore`).
 
-## Ce que fait l'application (version 0.3.0)
+## Ce que fait l'application (version 0.4.0)
 
 - Grille des cartes, 2 ou 3 colonnes selon la largeur de l'écran, avec l'image
   du recto. À chaque ouverture, Fidélo relève une fois la position et classe :
@@ -52,7 +52,18 @@ vos cartes : tous les APK sont signés avec la même clé (`app/debug.keystore`)
 - Formats : EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, ITF, QR Code,
   Data Matrix, PDF417, Aztec.
 
-À venir : sauvegarde `.zip`, écran « À propos ».
+- **Sauvegarde** (menu ⋮ de l'écran principal) :
+  - « Exporter une sauvegarde » écrit un fichier `fidelo-sauvegarde-AAAA-MM-JJ.zip`
+    à l'endroit de votre choix (téléphone, Google Drive…). Il contient
+    `fidelo.json` (cartes, commentaires, favoris, lieux, en texte lisible) et
+    le dossier `images/` ;
+  - « Importer une sauvegarde » relit un tel fichier et propose :
+    **Fusionner** (les cartes s'ajoutent ; une carte déjà présente, même
+    numéro et même format, est gardée telle quelle et reçoit seulement ses
+    lieux manquants) ou **Remplacer** (tout est effacé puis restauré, après
+    confirmation).
+
+À venir : écran « À propos » et finitions.
 
 ### Conseils de scan
 
@@ -80,6 +91,9 @@ envoyée nulle part.
 |---|---|
 | `app/src/main/java/com/cgexcel/fidelo/data` | base Room : tables `cartes` et `lieux` |
 | `app/src/main/java/com/cgexcel/fidelo/barcode` | formats, génération (ZXing), lecture (ML Kit) |
+| `app/src/main/java/com/cgexcel/fidelo/backup` | export et import de la sauvegarde `.zip` |
+| `app/src/main/java/com/cgexcel/fidelo/location` | relevé ponctuel de la position |
+| `app/src/main/java/com/cgexcel/fidelo/reseau` | recherche de logos (Wikidata) |
 | `app/src/main/java/com/cgexcel/fidelo/ui` | écrans Compose : grille, fiche, création, caméra |
 | `app/src/main/res` | icônes, couleurs, textes |
 | `gradle/libs.versions.toml` | versions des bibliothèques, chacune justifiée |
