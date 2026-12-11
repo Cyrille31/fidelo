@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.2.1
+ * Auteur : Cyrille Gindre — © 2026 — version 0.3.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -30,5 +30,11 @@ class MainActivity : ComponentActivity() {
                 FideloNavigation()
             }
         }
+    }
+
+    /** À chaque ouverture (ou retour) de l'application : un relevé de position. */
+    override fun onStart() {
+        super.onStart()
+        (application as FideloApp).releverPosition()
     }
 }

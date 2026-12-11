@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.2.1
+ * Auteur : Cyrille Gindre — © 2026 — version 0.3.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -25,6 +25,8 @@ import androidx.room.RoomDatabase
 abstract class FideloDatabase : RoomDatabase() {
 
     abstract fun carteDao(): CarteDao
+
+    abstract fun lieuDao(): LieuDao
 
     companion object {
         fun creer(context: Context): FideloDatabase =
