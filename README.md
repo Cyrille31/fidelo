@@ -1,7 +1,6 @@
 # Fidélo
 
-Application Android de cartes de fidélité : sobre, sans compte, sans publicité,
-sans réseau. Elle propose d'emblée la carte du magasin où vous vous trouvez.
+Application Android de cartes de fidélité : sobre, sans compte, sans publicité. Elle propose d'emblée la carte du magasin où vous vous trouvez.
 
 Marque **CGExcel** — auteur **Cyrille Gindre** — © 2026.
 
@@ -23,7 +22,7 @@ la branche `main` ; il n'y a rien à installer sur votre ordinateur.
 Les mises à jour s'installent **par-dessus** la version précédente sans perdre
 vos cartes : tous les APK sont signés avec la même clé (`app/debug.keystore`).
 
-## Ce que fait l'application (version 0.2.0)
+## Ce que fait l'application (version 0.2.1)
 
 - Grille des cartes, 2 ou 3 colonnes selon la largeur de l'écran, avec l'image
   du recto ; favorites en tête, puis ordre alphabétique.
@@ -36,7 +35,8 @@ vos cartes : tous les APK sont signés avec la même clé (`app/debug.keystore`)
      en dernier recours photo du code (qualité moindre, signalée) ;
   2. **recto** : photo cadrée de la carte, ou image choisie dans la galerie
      (logo, capture d'écran) pour les cartes sans support physique ;
-  3. **nom** de l'enseigne ;
+  3. **nom** de l'enseigne ; sans photo du recto, Fidélo propose alors le
+     **logo** de l'enseigne, trouvé sur Internet (Wikidata) ;
   4. **commentaire** facultatif.
 - Formats : EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, ITF, QR Code,
   Data Matrix, PDF417, Aztec.
@@ -53,9 +53,11 @@ vos cartes : tous les APK sont signés avec la même clé (`app/debug.keystore`)
 
 ## Confidentialité
 
-Aucune permission Internet : les données ne quittent jamais le téléphone. Seule
-la caméra est demandée, au moment du scan. La
-compilation échoue d'ailleurs si une permission réseau apparaît dans l'APK.
+Pas de compte, pas de publicité, pas de serveur. Internet ne sert qu'à une
+chose : chercher le logo d'une enseigne sur Wikidata (la base de connaissances
+de Wikipédia) au moment où vous créez une carte. Seul le nom de l'enseigne est
+envoyé ; vos numéros de carte, photos et commentaires ne quittent jamais le
+téléphone. La caméra n'est demandée qu'au moment du scan.
 
 ## Organisation du code
 

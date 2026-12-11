@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.2.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.2.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -14,6 +14,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,6 +34,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -50,17 +54,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.cgexcel.fidelo.barcode.BarcodeRenderer
 import com.cgexcel.fidelo.barcode.FormatCode
+import com.cgexcel.fidelo.reseau.Logo
 import com.cgexcel.fidelo.ui.BarreFidelo
 import com.cgexcel.fidelo.ui.CodeBarres
 import com.cgexcel.fidelo.ui.ImageLocale
@@ -102,8 +109,9 @@ fun CreationScreen(onQuitter: () -> Unit, onCree: (Long) -> Unit) {
                     bouton = "Continuer",
                     boutonActif = brouillon.nom.isNotBlank(),
                     multiligne = false,
-                    onValider = vm::versCommentaire,
+                    onValider = vm::apresNom,
                 )
+                Etape.LOGO -> EtapeLogo(brouillon.nom, vm)
                 Etape.COMMENTAIRE -> EtapeTexte(
                     valeur = brouillon.commentaire,
                     onChange = vm::commentaire,
@@ -215,6 +223,62 @@ private fun EtapeRecto(brouillon: Brouillon, vm: CreationViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = vm::reprendreRecto, modifier = Modifier.weight(1f)) { Text("Reprendre") }
                 Button(onClick = vm::versNom, modifier = Modifier.weight(1f)) { Text("Continuer") }
+            }
+        }
+    }
+}
+
+/** Choix du logo de l'enseigne parmi ceux trouvés sur Internet. */
+@Composable
+private fun EtapeLogo(nom: String, vm: CreationViewModel) {
+    val etat by vm.logos.collectAsState()
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        when (val e = etat) {
+            EtatLogos.Recherche -> Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(Modifier.size(24.dp))
+                Text("Recherche du logo de « ${nom.trim()} »…")
+            }
+            is EtatLogos.Aucun -> Text(e.message)
+            is EtatLogos.Trouves -> {
+                Text("Touchez le bon logo :", style = MaterialTheme.typography.titleMedium)
+                e.logos.forEach { logo -> CarteLogo(logo, onClick = { vm.choisirLogo(logo) }) }
+                Text(
+                    "Logos issus de Wikidata / Wikimedia Commons ou du site de l'enseigne.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+        OutlinedButton(onClick = vm::versCommentaire, modifier = Modifier.fillMaxWidth()) {
+            Text("Passer, sans logo")
+        }
+    }
+}
+
+@Composable
+private fun CarteLogo(logo: Logo, onClick: () -> Unit) {
+    val image = remember(logo) { logo.image.asImageBitmap() }
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(width = 120.dp, height = 76.dp).clip(RoundedCornerShape(8.dp)).background(Color.White),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(image, contentDescription = logo.libelle, modifier = Modifier.padding(6.dp), contentScale = ContentScale.Fit)
+            }
+            Column(Modifier.padding(start = 12.dp)) {
+                Text(logo.libelle, style = MaterialTheme.typography.titleSmall)
+                logo.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
         }
     }

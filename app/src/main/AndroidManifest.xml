@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     CGExcel — Fidélo
-    Auteur : Cyrille Gindre — © 2026 — version 0.2.0
+    Auteur : Cyrille Gindre — © 2026 — version 0.2.1
     Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
     En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
     action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -11,11 +11,12 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-        Aucun accès réseau. Certaines bibliothèques ajoutent ces permissions
-        d'office : « tools:node=remove » les retire du manifeste final, et le
-        workflow GitHub Actions vérifie qu'elles n'y figurent pas.
+        Internet : sert UNIQUEMENT à chercher le logo d'une enseigne à partir
+        de son nom (Wikidata), à la création d'une carte. Aucune autre donnée
+        ne quitte le téléphone.
     -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Ajoutée d'office par ML Kit, inutile ici : on la retire. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <!-- Caméra : scan du code-barres et photo du recto. Facultative : sans
@@ -31,6 +32,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
         android:theme="@style/Theme.Fidelo">
 
         <activity

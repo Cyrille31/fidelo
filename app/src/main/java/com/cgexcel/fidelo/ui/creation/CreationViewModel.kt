@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.2.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.2.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -17,6 +17,10 @@ import com.cgexcel.fidelo.barcode.FormatCode
 import com.cgexcel.fidelo.barcode.VerificationCode
 import com.cgexcel.fidelo.data.Carte
 import com.cgexcel.fidelo.data.CarteRepository
+import com.cgexcel.fidelo.data.carteAvecLogo
+import com.cgexcel.fidelo.reseau.ChercheurLogo
+import com.cgexcel.fidelo.reseau.Logo
+import com.cgexcel.fidelo.ui.RATIO_CARTE
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +35,7 @@ enum class Etape(val titre: String) {
     PHOTO_CODE("1/4 · Photo du code"),
     RECTO("2/4 · Recto de la carte"),
     NOM("3/4 · Nom de l'enseigne"),
+    LOGO("3/4 · Logo de l'enseigne"),
     COMMENTAIRE("4/4 · Commentaire"),
 }
 
@@ -40,11 +45,20 @@ data class Brouillon(
     val format: FormatCode? = null,
     val cheminPhotoCode: String? = null,
     val cheminRecto: String? = null,
+    /** Vrai si le recto est un logo trouvé sur Internet (et non une photo). */
+    val rectoEstLogo: Boolean = false,
     val nom: String = "",
     val commentaire: String = "",
     /** Message à afficher à l'étape de saisie (lecture non fiable, image illisible…). */
     val alerte: String? = null,
 )
+
+/** État de la recherche de logo. */
+sealed interface EtatLogos {
+    data object Recherche : EtatLogos
+    data class Trouves(val logos: List<Logo>) : EtatLogos
+    data class Aucun(val message: String) : EtatLogos
+}
 
 /**
  * Pilote le parcours de création : scan du code (ou saisie, ou photo en
@@ -63,6 +77,10 @@ class CreationViewModel(private val depot: CarteRepository) : ViewModel() {
 
     private val _idCree = MutableStateFlow<Long?>(null)
     val idCree: StateFlow<Long?> = _idCree
+
+    private val _logos = MutableStateFlow<EtatLogos>(EtatLogos.Recherche)
+    val logos: StateFlow<EtatLogos> = _logos
+    private var nomCherche: String? = null
 
     private val historique = ArrayDeque<Etape>()
     private var enregistrementLance = false
@@ -136,6 +154,15 @@ class CreationViewModel(private val depot: CarteRepository) : ViewModel() {
         viewModelScope.launch { remplacerRecto(images.enregistrer(image, "recto")) }
     }
 
+    /** Logo choisi parmi ceux trouvés : il devient le recto. */
+    fun choisirLogo(logo: Logo) {
+        viewModelScope.launch {
+            val carte = withContext(Dispatchers.Default) { carteAvecLogo(logo.image, RATIO_CARTE) }
+            remplacerRecto(images.enregistrer(carte, "recto"), estLogo = true)
+            aller(Etape.COMMENTAIRE)
+        }
+    }
+
     /** Image choisie dans la galerie (logo, capture d'écran…). */
     fun imageChoisie(uri: Uri) {
         viewModelScope.launch {
@@ -148,9 +175,9 @@ class CreationViewModel(private val depot: CarteRepository) : ViewModel() {
         viewModelScope.launch { remplacerRecto(null) }
     }
 
-    private suspend fun remplacerRecto(chemin: String?) {
+    private suspend fun remplacerRecto(chemin: String?, estLogo: Boolean = false) {
         val ancien = _brouillon.value.cheminRecto
-        _brouillon.update { it.copy(cheminRecto = chemin) }
+        _brouillon.update { it.copy(cheminRecto = chemin, rectoEstLogo = estLogo) }
         if (ancien != chemin) images.supprimer(ancien)
     }
 
@@ -163,6 +190,31 @@ class CreationViewModel(private val depot: CarteRepository) : ViewModel() {
     fun commentaire(texte: String) = _brouillon.update { it.copy(commentaire = texte) }
 
     fun versCommentaire() = aller(Etape.COMMENTAIRE)
+
+    /**
+     * Après le nom : sans photo du recto, on propose le logo de l'enseigne,
+     * cherché sur Internet ; sinon on passe directement au commentaire.
+     */
+    fun apresNom() {
+        val b = _brouillon.value
+        if (b.cheminRecto != null && !b.rectoEstLogo) {
+            aller(Etape.COMMENTAIRE)
+            return
+        }
+        aller(Etape.LOGO)
+        val nom = b.nom.trim()
+        if (nom == nomCherche && _logos.value !is EtatLogos.Aucun) return
+        nomCherche = nom
+        _logos.value = EtatLogos.Recherche
+        viewModelScope.launch {
+            _logos.value = try {
+                val trouves = ChercheurLogo.chercher(nom)
+                if (trouves.isEmpty()) EtatLogos.Aucun("Aucun logo trouvé pour « $nom ».") else EtatLogos.Trouves(trouves)
+            } catch (e: Exception) {
+                EtatLogos.Aucun("Recherche impossible : vérifiez la connexion Internet.")
+            }
+        }
+    }
 
     fun enregistrer() {
         if (enregistrementLance) return

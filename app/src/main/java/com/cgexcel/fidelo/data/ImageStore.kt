@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.2.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.2.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -12,6 +12,10 @@ package com.cgexcel.fidelo.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
@@ -112,3 +116,21 @@ fun Bitmap.reduite(largeurMax: Int): Bitmap =
     } else {
         Bitmap.createScaledBitmap(this, largeurMax, (height.toLong() * largeurMax / width).toInt(), true)
     }
+
+/**
+ * Pose un logo au centre d'une carte blanche de proportions [ratio], pour que
+ * toutes les tuiles de la grille aient la même allure.
+ */
+fun carteAvecLogo(logo: Bitmap, ratio: Float): Bitmap {
+    val largeur = ImageStore.LARGEUR_MAX
+    val hauteur = (largeur / ratio).toInt()
+    val carte = Bitmap.createBitmap(largeur, hauteur, Bitmap.Config.ARGB_8888)
+    val toile = Canvas(carte)
+    toile.drawColor(Color.WHITE)
+    val echelle = minOf(largeur * 0.8f / logo.width, hauteur * 0.7f / logo.height)
+    val l = logo.width * echelle
+    val h = logo.height * echelle
+    val zone = RectF((largeur - l) / 2, (hauteur - h) / 2, (largeur + l) / 2, (hauteur + h) / 2)
+    toile.drawBitmap(logo, null, zone, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+    return carte
+}

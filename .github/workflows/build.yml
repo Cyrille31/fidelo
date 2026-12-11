@@ -1,4 +1,4 @@
-# CGExcel — Fidélo — Cyrille Gindre — © 2026 — version 0.2.0
+# CGExcel — Fidélo — Cyrille Gindre — © 2026 — version 0.2.1
 # Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
 # En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
 # action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -37,13 +37,13 @@ jobs:
       - name: Compiler l'APK de debug
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: Vérifier les permissions (aucun réseau, aucune localisation en arrière-plan)
+      - name: Vérifier les permissions (pas d'état réseau, pas de localisation en arrière-plan)
         run: |
           AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
           APK=app/build/outputs/apk/debug/app-debug.apk
           echo "Permissions déclarées dans l'APK :"
           "$AAPT2" dump permissions "$APK"
-          if "$AAPT2" dump permissions "$APK" | grep -E "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE|ACCESS_BACKGROUND_LOCATION)"; then
+          if "$AAPT2" dump permissions "$APK" | grep -E "android\.permission\.(ACCESS_NETWORK_STATE|ACCESS_BACKGROUND_LOCATION)"; then
             echo "::error::Permission interdite trouvée dans l'APK."
             exit 1
           fi

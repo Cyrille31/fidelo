@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.2.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.2.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -25,8 +25,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Numéro de version : le seul endroit où il est défini.
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
     // Clé de signature fixe, versionnée dans le dépôt : chaque nouvel APK
