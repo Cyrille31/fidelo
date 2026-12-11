@@ -22,12 +22,23 @@ la branche `main` ; il n'y a rien à installer sur votre ordinateur.
 Les mises à jour s'installent **par-dessus** la version précédente sans perdre
 vos cartes : tous les APK sont signés avec la même clé (`app/debug.keystore`).
 
-## Ce que fait l'application (version 0.2.1)
+## Ce que fait l'application (version 0.3.0)
 
 - Grille des cartes, 2 ou 3 colonnes selon la largeur de l'écran, avec l'image
-  du recto ; favorites en tête, puis ordre alphabétique.
+  du recto. À chaque ouverture, Fidélo relève une fois la position et classe :
+  1. **à proximité** : les cartes dont un lieu associé contient la position
+     (plusieurs dans une galerie marchande), de la plus proche à la plus
+     lointaine ;
+  2. **favoris** ;
+  3. toutes les autres, par **ordre alphabétique**.
+  Sans position (refusée ou indisponible), on passe directement aux favoris.
 - Fiche d'une carte : le code-barres est **régénéré** (jamais une photo), en
-  noir sur blanc pur, luminosité au maximum pendant l'affichage.
+  noir sur blanc pur, luminosité au maximum pendant l'affichage. Dessous : le
+  commentaire (à afficher, modifier, supprimer), le bouton favori, et
+  **« Associer ce lieu »**, qui enregistre la position courante (rayon 150 m)
+  et prévient si un lieu très proche existe déjà. Les lieux associés sont
+  listés, nommables et supprimables. Le menu ⋮ permet de chercher le logo de
+  l'enseigne après coup.
 - Création d'une carte en quatre temps :
   1. **code-barres** : scan par la caméra, depuis la carte ou depuis l'écran
      d'un autre téléphone. Le code lu est régénéré puis relu pour s'assurer
@@ -41,8 +52,7 @@ vos cartes : tous les APK sont signés avec la même clé (`app/debug.keystore`)
 - Formats : EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, ITF, QR Code,
   Data Matrix, PDF417, Aztec.
 
-À venir : favoris, commentaires, lieux et tri géographique, sauvegarde `.zip`,
-écran « À propos ».
+À venir : sauvegarde `.zip`, écran « À propos ».
 
 ### Conseils de scan
 
@@ -58,6 +68,11 @@ chose : chercher le logo d'une enseigne sur Wikidata (la base de connaissances
 de Wikipédia) au moment où vous créez une carte. Seul le nom de l'enseigne est
 envoyé ; vos numéros de carte, photos et commentaires ne quittent jamais le
 téléphone. La caméra n'est demandée qu'au moment du scan.
+
+La position n'est demandée que « pendant l'utilisation de l'application » :
+un seul relevé à l'ouverture, et un autre quand vous associez un lieu. Aucun
+suivi en arrière-plan, aucun service, aucune notification. La position n'est
+envoyée nulle part.
 
 ## Organisation du code
 

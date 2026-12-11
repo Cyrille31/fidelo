@@ -9,20 +9,147 @@
 
 package com.cgexcel.fidelo.ui.fiche
 
+import android.location.Location
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cgexcel.fidelo.FideloApp
 import com.cgexcel.fidelo.data.Carte
-import com.cgexcel.fidelo.data.CarteRepository
+import com.cgexcel.fidelo.data.Lieu
+import com.cgexcel.fidelo.data.carteAvecLogo
+import com.cgexcel.fidelo.location.distanceMetres
+import com.cgexcel.fidelo.reseau.Logo
+import com.cgexcel.fidelo.ui.EtatLogos
+import com.cgexcel.fidelo.ui.RATIO_CARTE
+import com.cgexcel.fidelo.ui.rechercherLogos
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
-/** État de la fiche d'une carte. */
-class FicheViewModel(private val depot: CarteRepository, private val id: Long) : ViewModel() {
+/** Où en est l'association de la position courante à la carte. */
+sealed interface EtatLieu {
+    data object Repos : EtatLieu
+    data object Releve : EtatLieu
+
+    /** Un lieu de cette carte existe déjà à [distance] mètres : confirmation demandée. */
+    data class Proche(val distance: Int, val position: Location) : EtatLieu
+
+    /** La position est trop imprécise : confirmation demandée. */
+    data class Imprecise(val position: Location) : EtatLieu
+}
+
+/** État et actions de la fiche d'une carte. */
+class FicheViewModel(private val app: FideloApp, private val id: Long) : ViewModel() {
+
+    private val depot = app.depot
 
     val carte: StateFlow<Carte?> = depot.carte(id)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val lieux: StateFlow<List<Lieu>> = depot.lieuxDe(id)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _etatLieu = MutableStateFlow<EtatLieu>(EtatLieu.Repos)
+    val etatLieu: StateFlow<EtatLieu> = _etatLieu
+
+    /** Recherche de logo en cours d'affichage (null : fenêtre fermée). */
+    private val _logos = MutableStateFlow<EtatLogos?>(null)
+    val logos: StateFlow<EtatLogos?> = _logos
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    /** Messages brefs affichés en bas de l'écran. */
+    val messages: SharedFlow<String> = _messages
+
+    fun basculerFavori() {
+        val c = carte.value ?: return
+        viewModelScope.launch { depot.basculerFavori(c) }
+    }
+
+    /** Enregistre le commentaire ; null ou vide pour le supprimer. */
+    fun changerCommentaire(texte: String?) {
+        val c = carte.value ?: return
+        viewModelScope.launch { depot.changerCommentaire(c, texte) }
+    }
+
+    // --- Lieux ---------------------------------------------------------------
+
+    /** Relève la position, puis l'associe à la carte (après confirmation si besoin). */
+    fun associerLieu() {
+        if (_etatLieu.value != EtatLieu.Repos) return
+        _etatLieu.value = EtatLieu.Releve
+        viewModelScope.launch {
+            // Pour enregistrer un lieu, on se donne un peu plus de temps pour viser 25 m.
+            val position = app.localisateur.relever(precisionVisee = 25f, delaiMs = 15_000)
+            if (position == null) {
+                _etatLieu.value = EtatLieu.Repos
+                _messages.emit("Position indisponible : vérifiez que la localisation du téléphone est activée.")
+                return@launch
+            }
+            app.positionConnue(position)
+            val plusProche = lieux.value.minOfOrNull {
+                distanceMetres(position.latitude, position.longitude, it.latitude, it.longitude)
+            }
+            _etatLieu.value = when {
+                plusProche != null && plusProche < SEUIL_PROCHE -> EtatLieu.Proche(plusProche.roundToInt(), position)
+                position.accuracy > SEUIL_IMPRECIS -> EtatLieu.Imprecise(position)
+                else -> {
+                    enregistrerLieu(position)
+                    EtatLieu.Repos
+                }
+            }
+        }
+    }
+
+    fun confirmerLieu(position: Location) {
+        _etatLieu.value = EtatLieu.Repos
+        viewModelScope.launch { enregistrerLieu(position) }
+    }
+
+    fun annulerLieu() {
+        _etatLieu.value = EtatLieu.Repos
+    }
+
+    private suspend fun enregistrerLieu(position: Location) {
+        depot.ajouterLieu(Lieu(carteId = id, latitude = position.latitude, longitude = position.longitude))
+        _messages.emit("Lieu associé (précision ± ${position.accuracy.roundToInt()} m).")
+    }
+
+    fun renommerLieu(lieu: Lieu, libelle: String) {
+        viewModelScope.launch { depot.modifierLieu(lieu.copy(libelle = libelle.trim().ifEmpty { null })) }
+    }
+
+    fun supprimerLieu(lieu: Lieu) {
+        viewModelScope.launch { depot.supprimerLieu(lieu) }
+    }
+
+    // --- Logo ----------------------------------------------------------------
+
+    fun chercherLogo() {
+        val nom = carte.value?.nom ?: return
+        _logos.value = EtatLogos.Recherche
+        viewModelScope.launch { _logos.value = rechercherLogos(nom) }
+    }
+
+    fun choisirLogo(logo: Logo) {
+        val c = carte.value ?: return
+        _logos.value = null
+        viewModelScope.launch {
+            val image = withContext(Dispatchers.Default) { carteAvecLogo(logo.image, RATIO_CARTE) }
+            depot.remplacerRecto(c, image)
+            _messages.emit("Logo enregistré.")
+        }
+    }
+
+    fun fermerLogos() {
+        _logos.value = null
+    }
 
     /** Supprime la carte puis appelle [ensuite] (retour à la grille). */
     fun supprimer(ensuite: () -> Unit) {
@@ -30,5 +157,13 @@ class FicheViewModel(private val depot: CarteRepository, private val id: Long) :
             depot.supprimer(id)
             ensuite()
         }
+    }
+
+    private companion object {
+        /** En deçà, un nouveau lieu doublerait presque un lieu existant (mètres). */
+        const val SEUIL_PROCHE = 100f
+
+        /** Au-delà, la position est jugée trop imprécise (mètres). */
+        const val SEUIL_IMPRECIS = 150f
     }
 }
