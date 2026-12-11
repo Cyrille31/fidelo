@@ -1,0 +1,19 @@
+# CGExcel — Fidélo — Cyrille Gindre — © 2026 — version 0.1.0
+# Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
+# En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
+# action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
+# c'est vous qui voyez.
+
+# Fichiers produits par la compilation : jamais versionnés.
+.gradle/
+.kotlin/
+build/
+captures/
+local.properties
+*.apk
+*.aab
+
+# Fichiers d'éditeurs
+.idea/
+*.iml
+.DS_Store
