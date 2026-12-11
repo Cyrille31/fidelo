@@ -18,9 +18,10 @@ import com.cgexcel.fidelo.barcode.VerificationCode
 import com.cgexcel.fidelo.data.Carte
 import com.cgexcel.fidelo.data.CarteRepository
 import com.cgexcel.fidelo.data.carteAvecLogo
-import com.cgexcel.fidelo.reseau.ChercheurLogo
 import com.cgexcel.fidelo.reseau.Logo
+import com.cgexcel.fidelo.ui.EtatLogos
 import com.cgexcel.fidelo.ui.RATIO_CARTE
+import com.cgexcel.fidelo.ui.rechercherLogos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,13 +53,6 @@ data class Brouillon(
     /** Message à afficher à l'étape de saisie (lecture non fiable, image illisible…). */
     val alerte: String? = null,
 )
-
-/** État de la recherche de logo. */
-sealed interface EtatLogos {
-    data object Recherche : EtatLogos
-    data class Trouves(val logos: List<Logo>) : EtatLogos
-    data class Aucun(val message: String) : EtatLogos
-}
 
 /**
  * Pilote le parcours de création : scan du code (ou saisie, ou photo en
@@ -206,14 +200,7 @@ class CreationViewModel(private val depot: CarteRepository) : ViewModel() {
         if (nom == nomCherche && _logos.value !is EtatLogos.Aucun) return
         nomCherche = nom
         _logos.value = EtatLogos.Recherche
-        viewModelScope.launch {
-            _logos.value = try {
-                val trouves = ChercheurLogo.chercher(nom)
-                if (trouves.isEmpty()) EtatLogos.Aucun("Aucun logo trouvé pour « $nom ».") else EtatLogos.Trouves(trouves)
-            } catch (e: Exception) {
-                EtatLogos.Aucun("Recherche impossible : vérifiez la connexion Internet.")
-            }
-        }
+        viewModelScope.launch { _logos.value = rechercherLogos(nom) }
     }
 
     fun enregistrer() {

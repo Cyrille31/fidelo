@@ -11,17 +11,20 @@ package com.cgexcel.fidelo.ui.grille
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.cgexcel.fidelo.data.Carte
-import com.cgexcel.fidelo.data.CarteRepository
+import com.cgexcel.fidelo.FideloApp
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-/** État de l'écran principal : la liste triée des cartes (null pendant le chargement). */
-class GrilleViewModel(depot: CarteRepository) : ViewModel() {
+/**
+ * État de l'écran principal : les cartes groupées et triées (null pendant le
+ * chargement). Recalculé dès que les cartes, les lieux ou la position changent.
+ */
+class GrilleViewModel(app: FideloApp) : ViewModel() {
 
-    val cartes: StateFlow<List<Carte>?> = depot.cartes
-        .map { TriCartes.trier(it) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val sections: StateFlow<List<Section>?> =
+        combine(app.depot.cartes, app.depot.lieux, app.position) { cartes, lieux, position ->
+            TriCartes.trier(cartes, lieux, position)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }

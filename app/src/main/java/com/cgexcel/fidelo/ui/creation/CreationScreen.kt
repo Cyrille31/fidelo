@@ -14,8 +14,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,15 +58,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.cgexcel.fidelo.barcode.BarcodeRenderer
 import com.cgexcel.fidelo.barcode.FormatCode
-import com.cgexcel.fidelo.reseau.Logo
 import com.cgexcel.fidelo.ui.BarreFidelo
+import com.cgexcel.fidelo.ui.CarteLogo
+import com.cgexcel.fidelo.ui.EtatLogos
 import com.cgexcel.fidelo.ui.CodeBarres
 import com.cgexcel.fidelo.ui.ImageLocale
 import com.cgexcel.fidelo.ui.RATIO_CARTE
@@ -80,7 +78,7 @@ import com.cgexcel.fidelo.ui.fideloViewModel
  */
 @Composable
 fun CreationScreen(onQuitter: () -> Unit, onCree: (Long) -> Unit) {
-    val vm = fideloViewModel { CreationViewModel(it) }
+    val vm = fideloViewModel { CreationViewModel(it.depot) }
     val etape by vm.etape.collectAsState()
     val brouillon by vm.brouillon.collectAsState()
     val idCree by vm.idCree.collectAsState()
@@ -256,30 +254,6 @@ private fun EtapeLogo(nom: String, vm: CreationViewModel) {
         }
         OutlinedButton(onClick = vm::versCommentaire, modifier = Modifier.fillMaxWidth()) {
             Text("Passer, sans logo")
-        }
-    }
-}
-
-@Composable
-private fun CarteLogo(logo: Logo, onClick: () -> Unit) {
-    val image = remember(logo) { logo.image.asImageBitmap() }
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(width = 120.dp, height = 76.dp).clip(RoundedCornerShape(8.dp)).background(Color.White),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(image, contentDescription = logo.libelle, modifier = Modifier.padding(6.dp), contentScale = ContentScale.Fit)
-            }
-            Column(Modifier.padding(start = 12.dp)) {
-                Text(logo.libelle, style = MaterialTheme.typography.titleSmall)
-                logo.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            }
         }
     }
 }

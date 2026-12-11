@@ -9,6 +9,9 @@
 
 package com.cgexcel.fidelo.ui.grille
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,18 +27,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -47,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cgexcel.fidelo.data.Carte
+import com.cgexcel.fidelo.ui.fideloApp
 import com.cgexcel.fidelo.ui.BarreFidelo
 import com.cgexcel.fidelo.ui.ImageLocale
 import com.cgexcel.fidelo.ui.RATIO_CARTE
@@ -59,7 +65,21 @@ import com.cgexcel.fidelo.ui.theme.RougeFidelo
 @Composable
 fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit) {
     val vm = fideloViewModel { GrilleViewModel(it) }
-    val cartes by vm.cartes.collectAsState()
+    val sections by vm.sections.collectAsState()
+    val app = fideloApp()
+
+    // Au tout premier lancement seulement, on demande l'accès à la position
+    // (« pendant l'utilisation de l'application »). En cas de refus, on ne
+    // redemande pas : le bouton « Associer ce lieu » de la fiche le fera.
+    val demande = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { reponses ->
+        if (reponses.values.any { it }) app.releverPosition()
+    }
+    LaunchedEffect(Unit) {
+        if (!app.localisateur.autorise() && !app.localisationDemandee) {
+            app.localisationDemandee = true
+            demande.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
 
     Scaffold(
         topBar = { BarreFidelo("Fidélo") },
@@ -69,7 +89,7 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit) {
             }
         },
     ) { marges ->
-        val liste = cartes
+        val liste = sections
         when {
             liste == null -> Box(Modifier.padding(marges))
             liste.isEmpty() -> Box(
@@ -91,8 +111,22 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    items(liste, key = { it.id }) { carte ->
-                        TuileCarte(carte, onClick = { onOuvrir(carte.id) })
+                    // Les titres de groupe n'apparaissent que s'il y a plusieurs groupes.
+                    val titres = liste.size > 1
+                    liste.forEach { section ->
+                        if (titres) {
+                            item(key = "titre-${section.titre}", span = { GridItemSpan(maxLineSpan) }) {
+                                Text(
+                                    section.titre,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
+                        }
+                        items(section.cartes, key = { it.id }) { carte ->
+                            TuileCarte(carte, section.distances[carte.id], onClick = { onOuvrir(carte.id) })
+                        }
                     }
                 }
             }
@@ -101,7 +135,7 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit) {
 }
 
 @Composable
-private fun TuileCarte(carte: Carte, onClick: () -> Unit) {
+private fun TuileCarte(carte: Carte, distance: Int?, onClick: () -> Unit) {
     Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
         Box(
             Modifier
@@ -123,7 +157,7 @@ private fun TuileCarte(carte: Carte, onClick: () -> Unit) {
             }
             if (carte.favori) {
                 Icon(
-                    Icons.Filled.Star,
+                    Icons.Filled.Favorite,
                     contentDescription = "Favorite",
                     tint = Color.White,
                     modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp),
@@ -139,5 +173,14 @@ private fun TuileCarte(carte: Carte, onClick: () -> Unit) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (distance != null) {
+            Text(
+                "à $distance m",
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }

@@ -9,24 +9,49 @@
 
 package com.cgexcel.fidelo.ui.grille
 
+import android.location.Location
 import com.cgexcel.fidelo.data.Carte
+import com.cgexcel.fidelo.data.Lieu
+import com.cgexcel.fidelo.location.distanceMetres
 import java.text.Collator
 import java.util.Locale
 
 /**
- * Ordre d'affichage de la grille.
- *
- * Étape 1 : les favorites d'abord, puis toutes les autres par ordre
- * alphabétique « à la française » (É rangé avec E, majuscules ignorées).
- * L'étape 3 ajoutera devant les cartes du magasin où l'on se trouve.
+ * Un groupe de cartes de la grille, avec son titre.
+ * @property distances distance en mètres de chaque carte proche (section « À proximité »)
+ */
+data class Section(val titre: String, val cartes: List<Carte>, val distances: Map<Long, Int> = emptyMap())
+
+/**
+ * Ordre d'affichage de la grille :
+ * 1. les cartes dont un lieu contient la position courante, de la plus
+ *    proche à la plus lointaine ;
+ * 2. les favorites ;
+ * 3. toutes les autres.
+ * Les groupes 2 et 3 sont classés par ordre alphabétique « à la française »
+ * (É rangé avec E, majuscules ignorées). Sans position, le groupe 1 est vide.
  */
 object TriCartes {
 
-    fun trier(cartes: List<Carte>): List<Carte> {
+    fun trier(cartes: List<Carte>, lieux: List<Lieu>, position: Location?): List<Section> {
         val collator = Collator.getInstance(Locale.FRENCH).apply { strength = Collator.SECONDARY }
-        return cartes.sortedWith(
-            compareByDescending<Carte> { it.favori }
-                .thenComparator { a, b -> collator.compare(a.nom, b.nom) },
-        )
+        val alphabetique = Comparator<Carte> { a, b -> collator.compare(a.nom, b.nom) }
+
+        // Pour chaque carte, la plus petite distance parmi ses lieux qui contiennent la position.
+        val distances = mutableMapOf<Long, Float>()
+        if (position != null) {
+            for (lieu in lieux) {
+                val d = distanceMetres(position.latitude, position.longitude, lieu.latitude, lieu.longitude)
+                if (d <= lieu.rayonMetres) distances[lieu.carteId] = minOf(d, distances[lieu.carteId] ?: d)
+            }
+        }
+
+        val proches = cartes.filter { it.id in distances }.sortedBy { distances[it.id] }
+        val reste = cartes.filter { it.id !in distances }
+        return listOf(
+            Section("À proximité", proches, distances.mapValues { it.value.toInt() }),
+            Section("Favoris", reste.filter { it.favori }.sortedWith(alphabetique)),
+            Section("Ordre alphabétique", reste.filterNot { it.favori }.sortedWith(alphabetique)),
+        ).filter { it.cartes.isNotEmpty() }
     }
 }
