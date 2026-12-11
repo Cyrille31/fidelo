@@ -17,7 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.cgexcel.fidelo.ui.edition.EditionScreen
+import com.cgexcel.fidelo.ui.creation.CreationScreen
 import com.cgexcel.fidelo.ui.fiche.FicheScreen
 import com.cgexcel.fidelo.ui.grille.GrilleScreen
 
@@ -46,10 +46,10 @@ fun FideloNavigation() {
             )
         }
         composable("nouvelle") { entree ->
-            EditionScreen(
-                onRetour = { if (entree.actif()) nav.popBackStack() },
+            CreationScreen(
+                onQuitter = { if (entree.actif()) nav.popBackStack() },
                 onCree = { id ->
-                    // On remplace l'écran de saisie par la fiche de la carte créée.
+                    // On remplace l'écran de création par la fiche de la carte créée.
                     nav.navigate("fiche/$id") { popUpTo("grille") }
                 },
             )

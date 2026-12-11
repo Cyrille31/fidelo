@@ -1,0 +1,200 @@
+/*
+ * CGExcel — Fidélo
+ * Auteur : Cyrille Gindre — © 2026 — version 0.2.0
+ * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
+ * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
+ * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
+ * c'est vous qui voyez.
+ */
+
+package com.cgexcel.fidelo.ui.creation
+
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.cgexcel.fidelo.barcode.FormatCode
+import com.cgexcel.fidelo.barcode.VerificationCode
+import com.cgexcel.fidelo.data.Carte
+import com.cgexcel.fidelo.data.CarteRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Les étapes du parcours de création, avec le titre affiché en haut de l'écran. */
+enum class Etape(val titre: String) {
+    SCAN("1/4 · Code-barres"),
+    SAISIE("1/4 · Saisie du code"),
+    PHOTO_CODE("1/4 · Photo du code"),
+    RECTO("2/4 · Recto de la carte"),
+    NOM("3/4 · Nom de l'enseigne"),
+    COMMENTAIRE("4/4 · Commentaire"),
+}
+
+/** Ce que l'on sait de la future carte au fil des étapes. */
+data class Brouillon(
+    val valeur: String = "",
+    val format: FormatCode? = null,
+    val cheminPhotoCode: String? = null,
+    val cheminRecto: String? = null,
+    val nom: String = "",
+    val commentaire: String = "",
+    /** Message à afficher à l'étape de saisie (lecture non fiable, image illisible…). */
+    val alerte: String? = null,
+)
+
+/**
+ * Pilote le parcours de création : scan du code (ou saisie, ou photo en
+ * dernier recours), recto, nom, commentaire. Il garde le brouillon même si
+ * l'on tourne le téléphone ou revient en arrière.
+ */
+class CreationViewModel(private val depot: CarteRepository) : ViewModel() {
+
+    private val images = depot.images
+
+    private val _etape = MutableStateFlow(Etape.SCAN)
+    val etape: StateFlow<Etape> = _etape
+
+    private val _brouillon = MutableStateFlow(Brouillon())
+    val brouillon: StateFlow<Brouillon> = _brouillon
+
+    private val _idCree = MutableStateFlow<Long?>(null)
+    val idCree: StateFlow<Long?> = _idCree
+
+    private val historique = ArrayDeque<Etape>()
+    private var enregistrementLance = false
+
+    private fun aller(etape: Etape) {
+        historique.addLast(_etape.value)
+        _etape.value = etape
+    }
+
+    /** Revient à l'étape précédente ; faux s'il n'y en a pas (on quitte alors le parcours). */
+    fun retour(): Boolean {
+        _etape.value = historique.removeLastOrNull() ?: return false
+        return true
+    }
+
+    // --- Étape 1 : le code-barres -------------------------------------------
+
+    /** Le scan a reconnu un code : on vérifie qu'il se régénère à l'identique. */
+    fun codeLu(valeur: String, format: FormatCode) {
+        viewModelScope.launch {
+            val fidele = withContext(Dispatchers.Default) { VerificationCode.regenerationFidele(valeur, format) }
+            if (fidele) {
+                remplacerPhotoCode(null)
+                _brouillon.update { it.copy(valeur = valeur, format = format, alerte = null) }
+                aller(Etape.RECTO)
+            } else {
+                _brouillon.update {
+                    it.copy(
+                        valeur = valeur,
+                        format = format,
+                        alerte = "Le code lu (${format.libelle}) ne se régénère pas à l'identique. " +
+                            "Vérifiez le numéro et le format, corrigez-les si besoin.",
+                    )
+                }
+                aller(Etape.SAISIE)
+            }
+        }
+    }
+
+    fun saisieManuelle() {
+        _brouillon.update { it.copy(alerte = null) }
+        aller(Etape.SAISIE)
+    }
+
+    fun codeSaisi(valeur: String, format: FormatCode) {
+        viewModelScope.launch { remplacerPhotoCode(null) }
+        _brouillon.update { it.copy(valeur = valeur, format = format, alerte = null) }
+        aller(Etape.RECTO)
+    }
+
+    fun photographierCode() = aller(Etape.PHOTO_CODE)
+
+    /** Dernier recours : on conserve la photo du code, sans valeur ni format. */
+    fun photoCode(image: Bitmap) {
+        viewModelScope.launch {
+            remplacerPhotoCode(images.enregistrer(image, "code"))
+            _brouillon.update { it.copy(valeur = "", format = null, alerte = null) }
+            aller(Etape.RECTO)
+        }
+    }
+
+    private suspend fun remplacerPhotoCode(chemin: String?) {
+        val ancien = _brouillon.value.cheminPhotoCode
+        _brouillon.update { it.copy(cheminPhotoCode = chemin) }
+        if (ancien != chemin) images.supprimer(ancien)
+    }
+
+    // --- Étape 2 : le recto -------------------------------------------------
+
+    fun photoRecto(image: Bitmap) {
+        viewModelScope.launch { remplacerRecto(images.enregistrer(image, "recto")) }
+    }
+
+    /** Image choisie dans la galerie (logo, capture d'écran…). */
+    fun imageChoisie(uri: Uri) {
+        viewModelScope.launch {
+            val image = images.importer(uri) ?: return@launch
+            remplacerRecto(images.enregistrer(image, "recto"))
+        }
+    }
+
+    fun reprendreRecto() {
+        viewModelScope.launch { remplacerRecto(null) }
+    }
+
+    private suspend fun remplacerRecto(chemin: String?) {
+        val ancien = _brouillon.value.cheminRecto
+        _brouillon.update { it.copy(cheminRecto = chemin) }
+        if (ancien != chemin) images.supprimer(ancien)
+    }
+
+    fun versNom() = aller(Etape.NOM)
+
+    // --- Étapes 3 et 4 : nom et commentaire ---------------------------------
+
+    fun nom(texte: String) = _brouillon.update { it.copy(nom = texte) }
+
+    fun commentaire(texte: String) = _brouillon.update { it.copy(commentaire = texte) }
+
+    fun versCommentaire() = aller(Etape.COMMENTAIRE)
+
+    fun enregistrer() {
+        if (enregistrementLance) return
+        enregistrementLance = true
+        val b = _brouillon.value
+        viewModelScope.launch {
+            _idCree.value = depot.ajouter(
+                Carte(
+                    nom = b.nom.trim(),
+                    valeurCode = b.valeur,
+                    formatCode = b.format?.name ?: Carte.FORMAT_PHOTO,
+                    cheminRecto = b.cheminRecto,
+                    cheminPhotoCode = b.cheminPhotoCode,
+                    commentaire = b.commentaire.trim().ifEmpty { null },
+                ),
+            )
+        }
+    }
+
+    /** Parcours abandonné : on efface les photos déjà prises. */
+    override fun onCleared() {
+        if (!enregistrementLance) {
+            images.supprimerTout(_brouillon.value.cheminRecto, _brouillon.value.cheminPhotoCode)
+        }
+    }
+
+    companion object {
+        /**
+         * Nettoie un numéro saisi : pour les formats numériques, on ne garde que
+         * les chiffres (les espaces recopiés depuis la carte sont ignorés).
+         */
+        fun normaliser(valeur: String, format: FormatCode): String =
+            if (format.numerique) valeur.filter { it in '0'..'9' } else valeur.trim()
+    }
+}

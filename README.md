@@ -25,20 +25,36 @@ vos cartes : tous les APK sont signés avec la même clé (`app/debug.keystore`)
 
 ## Ce que fait l'application (version 0.2.0)
 
-- Grille des cartes, 2 ou 3 colonnes selon la largeur de l'écran ; favorites
-  en tête, puis ordre alphabétique.
+- Grille des cartes, 2 ou 3 colonnes selon la largeur de l'écran, avec l'image
+  du recto ; favorites en tête, puis ordre alphabétique.
 - Fiche d'une carte : le code-barres est **régénéré** (jamais une photo), en
   noir sur blanc pur, luminosité au maximum pendant l'affichage.
-- Saisie manuelle d'une carte : nom, format, numéro (vérifié), commentaire.
+- Création d'une carte en quatre temps :
+  1. **code-barres** : scan par la caméra, depuis la carte ou depuis l'écran
+     d'un autre téléphone. Le code lu est régénéré puis relu pour s'assurer
+     qu'il est identique ; à défaut, saisie manuelle du numéro et du format, et
+     en dernier recours photo du code (qualité moindre, signalée) ;
+  2. **recto** : photo cadrée de la carte, ou image choisie dans la galerie
+     (logo, capture d'écran) pour les cartes sans support physique ;
+  3. **nom** de l'enseigne ;
+  4. **commentaire** facultatif.
 - Formats : EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, ITF, QR Code,
   Data Matrix, PDF417, Aztec.
 
-À venir : scan par la caméra, photo du recto, favoris, commentaires, lieux et
-tri géographique, sauvegarde `.zip`, écran « À propos ».
+À venir : favoris, commentaires, lieux et tri géographique, sauvegarde `.zip`,
+écran « À propos ».
+
+### Conseils de scan
+
+- Sur l'écran d'un autre téléphone, des reflets ou des rayures (moiré) peuvent
+  gêner : baissez un peu la luminosité de cet écran, inclinez-le légèrement,
+  reculez ou rapprochez-vous. La lecture est continue, il suffit de bouger.
+- Bouton « Lampe » pour les cartes physiques dans la pénombre.
 
 ## Confidentialité
 
-Aucune permission Internet : les données ne quittent jamais le téléphone. La
+Aucune permission Internet : les données ne quittent jamais le téléphone. Seule
+la caméra est demandée, au moment du scan. La
 compilation échoue d'ailleurs si une permission réseau apparaît dans l'APK.
 
 ## Organisation du code
@@ -46,8 +62,8 @@ compilation échoue d'ailleurs si une permission réseau apparaît dans l'APK.
 | Dossier | Rôle |
 |---|---|
 | `app/src/main/java/com/cgexcel/fidelo/data` | base Room : tables `cartes` et `lieux` |
-| `app/src/main/java/com/cgexcel/fidelo/barcode` | formats et génération des codes (ZXing) |
-| `app/src/main/java/com/cgexcel/fidelo/ui` | écrans Compose : grille, fiche, saisie |
+| `app/src/main/java/com/cgexcel/fidelo/barcode` | formats, génération (ZXing), lecture (ML Kit) |
+| `app/src/main/java/com/cgexcel/fidelo/ui` | écrans Compose : grille, fiche, création, caméra |
 | `app/src/main/res` | icônes, couleurs, textes |
 | `gradle/libs.versions.toml` | versions des bibliothèques, chacune justifiée |
 | `.github/workflows/build.yml` | compilation automatique de l'APK |

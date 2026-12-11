@@ -12,6 +12,9 @@ package com.cgexcel.fidelo.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.os.Build
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -51,6 +54,11 @@ class ImageStore(private val context: Context) {
         cache.snapshot().keys.filter { it.startsWith("$chemin@") }.forEach { cache.remove(it) }
     }
 
+    /** Variante immédiate de [supprimer], pour le nettoyage en fin d'écran. */
+    fun supprimerTout(vararg chemins: String?) {
+        chemins.filterNotNull().forEach { fichier(it).delete() }
+    }
+
     /**
      * Lit une image en la réduisant à environ [largeurMax] pixels de large :
      * inutile de charger 4000 pixels pour une vignette de 400.
@@ -69,7 +77,38 @@ class ImageStore(private val context: Context) {
         }?.also { cache.put(cle, it) }
     }
 
+    /**
+     * Lit une image choisie par l'utilisateur dans sa galerie (sélecteur de
+     * photos d'Android), réduite à [largeurMax] pixels de large au plus.
+     */
+    suspend fun importer(uri: Uri, largeurMax: Int = LARGEUR_MAX): Bitmap? = withContext(Dispatchers.IO) {
+        try {
+            val image = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                // ImageDecoder remet aussi à l'endroit les photos prises de travers.
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decodeur, _, _ ->
+                    decodeur.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                }
+            } else {
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            }
+            image?.reduite(largeurMax)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     companion object {
         const val DOSSIER = "images"
+
+        /** Largeur maximale des images enregistrées : largement assez pour un écran de téléphone. */
+        const val LARGEUR_MAX = 1200
     }
 }
+
+/** Réduit une image si elle dépasse [largeurMax] pixels de large, en gardant ses proportions. */
+fun Bitmap.reduite(largeurMax: Int): Bitmap =
+    if (width <= largeurMax) {
+        this
+    } else {
+        Bitmap.createScaledBitmap(this, largeurMax, (height.toLong() * largeurMax / width).toInt(), true)
+    }

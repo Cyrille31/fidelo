@@ -48,13 +48,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cgexcel.fidelo.data.Carte
 import com.cgexcel.fidelo.ui.BarreFidelo
+import com.cgexcel.fidelo.ui.ImageLocale
+import com.cgexcel.fidelo.ui.RATIO_CARTE
 import com.cgexcel.fidelo.ui.couleurDe
 import com.cgexcel.fidelo.ui.fideloViewModel
 import com.cgexcel.fidelo.ui.initialesDe
 import com.cgexcel.fidelo.ui.theme.RougeFidelo
-
-/** Proportions d'une carte bancaire (85,6 × 54 mm). */
-private const val RATIO_CARTE = 85.6f / 54f
 
 /** Écran principal : la grille des cartes. */
 @Composable
@@ -112,13 +111,16 @@ private fun TuileCarte(carte: Carte, onClick: () -> Unit) {
                 .background(couleurDe(carte.nom)),
             contentAlignment = Alignment.Center,
         ) {
-            // L'image du recto remplacera ces initiales à l'étape 2.
+            // Initiales sur fond coloré, recouvertes par l'image du recto s'il y en a une.
             Text(
                 initialesDe(carte.nom),
                 color = Color.White,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
             )
+            carte.cheminRecto?.let {
+                ImageLocale(it, largeurMax = 600, modifier = Modifier.matchParentSize())
+            }
             if (carte.favori) {
                 Icon(
                     Icons.Filled.Star,

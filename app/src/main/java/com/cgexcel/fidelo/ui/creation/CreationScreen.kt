@@ -1,0 +1,276 @@
+/*
+ * CGExcel — Fidélo
+ * Auteur : Cyrille Gindre — © 2026 — version 0.2.0
+ * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
+ * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
+ * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
+ * c'est vous qui voyez.
+ */
+
+package com.cgexcel.fidelo.ui.creation
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.cgexcel.fidelo.barcode.BarcodeRenderer
+import com.cgexcel.fidelo.barcode.FormatCode
+import com.cgexcel.fidelo.ui.BarreFidelo
+import com.cgexcel.fidelo.ui.CodeBarres
+import com.cgexcel.fidelo.ui.ImageLocale
+import com.cgexcel.fidelo.ui.RATIO_CARTE
+import com.cgexcel.fidelo.ui.fideloViewModel
+
+/**
+ * Création d'une carte, en quatre temps : code-barres, recto, nom, commentaire.
+ * Le bouton retour d'Android ramène à l'étape précédente.
+ */
+@Composable
+fun CreationScreen(onQuitter: () -> Unit, onCree: (Long) -> Unit) {
+    val vm = fideloViewModel { CreationViewModel(it) }
+    val etape by vm.etape.collectAsState()
+    val brouillon by vm.brouillon.collectAsState()
+    val idCree by vm.idCree.collectAsState()
+    LaunchedEffect(idCree) { idCree?.let(onCree) }
+
+    val retour = { if (!vm.retour()) onQuitter() }
+    BackHandler(onBack = retour)
+
+    Scaffold(topBar = { BarreFidelo(etape.titre, onRetour = retour) }) { marges ->
+        Box(Modifier.padding(marges).fillMaxSize()) {
+            when (etape) {
+                Etape.SCAN -> EtapeScan(onLu = vm::codeLu, onManuel = vm::saisieManuelle)
+                Etape.SAISIE -> EtapeSaisie(brouillon, onValider = vm::codeSaisi, onPhoto = vm::photographierCode)
+                Etape.PHOTO_CODE -> EtapePhoto(
+                    titre = "Dernier recours : photographiez le code-barres",
+                    detail = "Bien net et bien droit. La photo sera présentée telle quelle en caisse : " +
+                        "sa lecture sera moins fiable qu'un code régénéré.",
+                    ratio = null,
+                    onPhoto = vm::photoCode,
+                )
+                Etape.RECTO -> EtapeRecto(brouillon, vm)
+                Etape.NOM -> EtapeTexte(
+                    valeur = brouillon.nom,
+                    onChange = vm::nom,
+                    etiquette = "Nom de l'enseigne",
+                    bouton = "Continuer",
+                    boutonActif = brouillon.nom.isNotBlank(),
+                    multiligne = false,
+                    onValider = vm::versCommentaire,
+                )
+                Etape.COMMENTAIRE -> EtapeTexte(
+                    valeur = brouillon.commentaire,
+                    onChange = vm::commentaire,
+                    etiquette = "Commentaire (facultatif)",
+                    bouton = "Enregistrer la carte",
+                    boutonActif = true,
+                    multiligne = true,
+                    onValider = vm::enregistrer,
+                )
+            }
+        }
+    }
+}
+
+/** Saisie (ou correction) du numéro et du format, avec le dernier recours photo. */
+@Composable
+private fun EtapeSaisie(brouillon: Brouillon, onValider: (String, FormatCode) -> Unit, onPhoto: () -> Unit) {
+    var saisie by rememberSaveable { mutableStateOf(brouillon.valeur) }
+    var nomFormat by rememberSaveable { mutableStateOf((brouillon.format ?: FormatCode.EAN_13).name) }
+    val format = FormatCode.depuisNom(nomFormat) ?: FormatCode.EAN_13
+    val valeur = CreationViewModel.normaliser(saisie, format)
+    val erreur = if (valeur.isEmpty()) null else BarcodeRenderer.verifier(valeur, format)
+
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        brouillon.alerte?.let {
+            Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(8.dp)) {
+                Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onErrorContainer)
+            }
+        }
+        SelecteurFormat(format, onChoix = { nomFormat = it.name })
+        OutlinedTextField(
+            value = saisie,
+            onValueChange = { saisie = it },
+            label = { Text("Numéro de la carte") },
+            singleLine = true,
+            isError = erreur != null,
+            supportingText = { Text(erreur ?: "${format.libelle} : ${format.aide}") },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (format.numerique) KeyboardType.Number else KeyboardType.Ascii,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (valeur.isNotEmpty() && erreur == null) {
+            Text("Aperçu", style = MaterialTheme.typography.labelLarge)
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                CodeBarres(valeur, format, Modifier.padding(16.dp))
+            }
+        }
+        Button(
+            onClick = { onValider(valeur, format) },
+            enabled = valeur.isNotEmpty() && erreur == null,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Continuer") }
+
+        Spacer(Modifier.padding(4.dp))
+        HorizontalDivider()
+        Text("Rien n'y fait ?", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "En dernier recours, Fidélo peut conserver une photo du code-barres. Elle sera " +
+                "présentée telle quelle en caisse, avec une qualité moindre qu'un code régénéré.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        OutlinedButton(onClick = onPhoto, modifier = Modifier.fillMaxWidth()) {
+            Text("Garder une photo du code-barres")
+        }
+    }
+}
+
+/** Recto : photo cadrée, image de la galerie, ou rien. */
+@Composable
+private fun EtapeRecto(brouillon: Brouillon, vm: CreationViewModel) {
+    val galerie = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let(vm::imageChoisie)
+    }
+    val choisirImage = { galerie.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val recto = brouillon.cheminRecto
+
+    if (recto == null) {
+        EtapePhoto(
+            titre = "Photographiez le recto de la carte",
+            detail = "Placez la carte dans le cadre. Carte sans support physique ? " +
+                "Choisissez plutôt une image (logo, capture d'écran).",
+            ratio = RATIO_CARTE,
+            onPhoto = vm::photoRecto,
+        ) {
+            FilledTonalButton(onClick = choisirImage) { Text("Image…") }
+            FilledTonalButton(onClick = vm::versNom) { Text("Passer") }
+        }
+    } else {
+        Column(
+            Modifier.fillMaxSize().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            ImageLocale(
+                recto,
+                largeurMax = 1200,
+                modifier = Modifier.fillMaxWidth().aspectRatio(RATIO_CARTE).clip(RoundedCornerShape(12.dp)),
+                contentScale = ContentScale.Crop,
+                description = "Recto de la carte",
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = vm::reprendreRecto, modifier = Modifier.weight(1f)) { Text("Reprendre") }
+                Button(onClick = vm::versNom, modifier = Modifier.weight(1f)) { Text("Continuer") }
+            }
+        }
+    }
+}
+
+/** Saisie d'un texte (nom ou commentaire) avec un bouton de validation. */
+@Composable
+private fun EtapeTexte(
+    valeur: String,
+    onChange: (String) -> Unit,
+    etiquette: String,
+    bouton: String,
+    boutonActif: Boolean,
+    multiligne: Boolean,
+    onValider: () -> Unit,
+) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        OutlinedTextField(
+            value = valeur,
+            onValueChange = onChange,
+            label = { Text(etiquette) },
+            singleLine = !multiligne,
+            minLines = if (multiligne) 3 else 1,
+            keyboardOptions = KeyboardOptions(
+                capitalization = if (multiligne) KeyboardCapitalization.Sentences else KeyboardCapitalization.Words,
+            ),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        )
+        Button(onClick = onValider, enabled = boutonActif, modifier = Modifier.fillMaxWidth()) { Text(bouton) }
+    }
+}
+
+/** Bouton qui déroule la liste des onze formats. */
+@Composable
+private fun SelecteurFormat(format: FormatCode, onChoix: (FormatCode) -> Unit) {
+    var ouvert by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { ouvert = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Format : ${format.libelle}", Modifier.weight(1f))
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = ouvert, onDismissRequest = { ouvert = false }) {
+            FormatCode.entries.forEach { f ->
+                DropdownMenuItem(
+                    text = { Text(f.libelle) },
+                    onClick = {
+                        onChoix(f)
+                        ouvert = false
+                    },
+                )
+            }
+        }
+    }
+}

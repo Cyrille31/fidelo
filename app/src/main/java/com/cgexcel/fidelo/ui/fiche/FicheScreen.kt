@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,7 @@ import com.cgexcel.fidelo.barcode.FormatCode
 import com.cgexcel.fidelo.data.Carte
 import com.cgexcel.fidelo.ui.BarreFidelo
 import com.cgexcel.fidelo.ui.CodeBarres
+import com.cgexcel.fidelo.ui.ImageLocale
 import com.cgexcel.fidelo.ui.fideloViewModel
 
 /** Fiche d'une carte : le code-barres en grand, à luminosité maximale. */
@@ -104,13 +106,29 @@ private fun ZoneCode(carte: Carte) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val format = FormatCode.depuisNom(carte.formatCode)
-        if (format == null) {
-            Text("Format de code inconnu : ${carte.formatCode}", color = Color.Black)
-        } else {
-            CodeBarres(carte.valeurCode, format)
+        val photo = carte.cheminPhotoCode
+        when {
+            format != null -> CodeBarres(carte.valeurCode, format)
+            photo != null -> {
+                ImageLocale(
+                    photo,
+                    largeurMax = 2000,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentScale = ContentScale.FillWidth,
+                    description = "Photo du code-barres",
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Photo du code-barres : qualité moindre, la lecture en caisse peut échouer.",
+                    color = Color(0xFF9A3412),
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            else -> Text("Format de code inconnu : ${carte.formatCode}", color = Color.Black)
         }
         // Le numéro en clair, utile si la caisse doit le saisir à la main.
-        if (carte.valeurCode.length <= 40) {
+        if (carte.valeurCode.isNotEmpty() && carte.valeurCode.length <= 40) {
             Spacer(Modifier.height(12.dp))
             Text(
                 carte.valeurCode,
