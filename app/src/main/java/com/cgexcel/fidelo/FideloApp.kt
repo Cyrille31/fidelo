@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.1.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.2.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -12,6 +12,7 @@ package com.cgexcel.fidelo
 import android.app.Application
 import com.cgexcel.fidelo.data.CarteRepository
 import com.cgexcel.fidelo.data.FideloDatabase
+import com.cgexcel.fidelo.data.ImageStore
 
 /**
  * L'objet « application », créé une seule fois au lancement. Il détient la
@@ -22,5 +23,5 @@ class FideloApp : Application() {
 
     private val base by lazy { FideloDatabase.creer(this) }
 
-    val depot by lazy { CarteRepository(base.carteDao()) }
+    val depot by lazy { CarteRepository(base.carteDao(), ImageStore(this)) }
 }

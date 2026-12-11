@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.1.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.2.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -41,4 +41,12 @@ data class Carte(
     /** Date de création, en millisecondes depuis le 1er janvier 1970. */
     @ColumnInfo(name = "date_creation")
     val dateCreation: Long = System.currentTimeMillis(),
-)
+) {
+    companion object {
+        /**
+         * Valeur de [formatCode] d'une carte dont le code n'a pu être ni lu ni
+         * saisi : seule sa photo ([cheminPhotoCode]) est alors affichée.
+         */
+        const val FORMAT_PHOTO = "PHOTO"
+    }
+}

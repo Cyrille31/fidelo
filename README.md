@@ -23,7 +23,7 @@ la branche `main` ; il n'y a rien à installer sur votre ordinateur.
 Les mises à jour s'installent **par-dessus** la version précédente sans perdre
 vos cartes : tous les APK sont signés avec la même clé (`app/debug.keystore`).
 
-## Ce que fait l'application (version 0.1.0)
+## Ce que fait l'application (version 0.2.0)
 
 - Grille des cartes, 2 ou 3 colonnes selon la largeur de l'écran ; favorites
   en tête, puis ordre alphabétique.

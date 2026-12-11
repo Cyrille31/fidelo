@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.1.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.2.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -31,6 +31,9 @@ abstract class CarteDao {
 
     @Query("SELECT * FROM cartes WHERE id = :id")
     abstract fun observer(id: Long): Flow<Carte?>
+
+    @Query("SELECT * FROM cartes WHERE id = :id")
+    abstract suspend fun lire(id: Long): Carte?
 
     @Insert
     abstract suspend fun inserer(carte: Carte): Long

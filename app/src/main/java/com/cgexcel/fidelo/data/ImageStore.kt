@@ -1,0 +1,75 @@
+/*
+ * CGExcel — Fidélo
+ * Auteur : Cyrille Gindre — © 2026 — version 0.2.0
+ * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
+ * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
+ * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
+ * c'est vous qui voyez.
+ */
+
+package com.cgexcel.fidelo.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.UUID
+
+/**
+ * Les images de l'application (recto des cartes, photo de code en dernier
+ * recours), rangées en JPEG dans le dossier privé « images » de l'application.
+ *
+ * La base ne retient qu'un chemin relatif, par exemple
+ * « images/recto_3f2a….jpg » : il reste valable après une sauvegarde puis une
+ * restauration sur un autre téléphone.
+ */
+class ImageStore(private val context: Context) {
+
+    private val dossier: File get() = File(context.filesDir, DOSSIER).apply { mkdirs() }
+
+    /** Petit cache mémoire pour ne pas relire les vignettes à chaque défilement. */
+    private val cache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+
+    /** Enregistre une image en JPEG et renvoie son chemin relatif. */
+    suspend fun enregistrer(image: Bitmap, prefixe: String): String = withContext(Dispatchers.IO) {
+        val nom = "${prefixe}_${UUID.randomUUID()}.jpg"
+        File(dossier, nom).outputStream().use { image.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+        "$DOSSIER/$nom"
+    }
+
+    fun fichier(chemin: String): File = File(context.filesDir, chemin)
+
+    /** Supprime une image ; sans effet si le chemin est null ou le fichier absent. */
+    suspend fun supprimer(chemin: String?) {
+        if (chemin == null) return
+        withContext(Dispatchers.IO) { fichier(chemin).delete() }
+        cache.snapshot().keys.filter { it.startsWith("$chemin@") }.forEach { cache.remove(it) }
+    }
+
+    /**
+     * Lit une image en la réduisant à environ [largeurMax] pixels de large :
+     * inutile de charger 4000 pixels pour une vignette de 400.
+     */
+    suspend fun charger(chemin: String, largeurMax: Int): Bitmap? {
+        val cle = "$chemin@$largeurMax"
+        cache.get(cle)?.let { return it }
+        return withContext(Dispatchers.IO) {
+            val f = fichier(chemin)
+            if (!f.exists()) return@withContext null
+            val dimensions = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(f.path, dimensions)
+            var echantillon = 1
+            while (dimensions.outWidth / (echantillon * 2) >= largeurMax) echantillon *= 2
+            BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = echantillon })
+        }?.also { cache.put(cle, it) }
+    }
+
+    companion object {
+        const val DOSSIER = "images"
+    }
+}
