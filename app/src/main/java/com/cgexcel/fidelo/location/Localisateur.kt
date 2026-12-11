@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.3.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.4.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -108,6 +108,7 @@ class Localisateur(private val context: Context) {
                     }
 
                     @Deprecated("Requis par les anciennes versions d'Android")
+                    @Suppress("OVERRIDE_DEPRECATION")
                     override fun onStatusChanged(fournisseur: String?, statut: Int, extras: Bundle?) = Unit
 
                     override fun onProviderEnabled(fournisseur: String) = Unit

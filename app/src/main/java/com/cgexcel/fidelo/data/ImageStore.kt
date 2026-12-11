@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.3.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.4.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -47,6 +47,19 @@ class ImageStore(private val context: Context) {
         val nom = "${prefixe}_${UUID.randomUUID()}.jpg"
         File(dossier, nom).outputStream().use { image.compress(Bitmap.CompressFormat.JPEG, 88, it) }
         "$DOSSIER/$nom"
+    }
+
+    /** Copie un fichier image (venu d'une sauvegarde) et renvoie son nouveau chemin relatif. */
+    suspend fun copier(source: File, prefixe: String): String = withContext(Dispatchers.IO) {
+        val nom = "${prefixe}_${UUID.randomUUID()}.jpg"
+        source.copyTo(File(dossier, nom))
+        "$DOSSIER/$nom"
+    }
+
+    /** Efface les images qui ne sont plus référencées par aucune carte. */
+    suspend fun nettoyer(referencees: Set<String>) = withContext(Dispatchers.IO) {
+        dossier.listFiles()?.forEach { if ("$DOSSIER/${it.name}" !in referencees) it.delete() }
+        cache.evictAll()
     }
 
     fun fichier(chemin: String): File = File(context.filesDir, chemin)

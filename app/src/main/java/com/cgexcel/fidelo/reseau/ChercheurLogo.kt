@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.3.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.4.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -34,7 +34,7 @@ class Logo(val libelle: String, val description: String?, val image: Bitmap)
  */
 object ChercheurLogo {
 
-    private const val AGENT = "Fidelo/0.3.0 (application Android personnelle de cartes de fidelite)"
+    private const val AGENT = "Fidelo/0.4.0 (application Android personnelle de cartes de fidelite)"
     private const val API = "https://www.wikidata.org/w/api.php?format=json"
 
     /**

@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.3.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.4.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -47,6 +47,18 @@ class CarteRepository(
         dao.modifier(carte.copy(cheminRecto = chemin))
         images.supprimer(carte.cheminRecto)
     }
+
+    /** Photographie complète des données : chaque carte avec ses lieux. */
+    suspend fun toutes(): List<CarteEtLieux> {
+        val lieux = lieuDao.tous().groupBy { it.carteId }
+        return dao.toutes().map { CarteEtLieux(it, lieux[it.id].orEmpty()) }
+    }
+
+    suspend fun remplacerTout(liste: List<CarteEtLieux>) = dao.remplacerTout(liste)
+
+    suspend fun ajouterAvecLieux(element: CarteEtLieux): Long = dao.ajouterAvecLieux(element.carte, element.lieux)
+
+    suspend fun ajouterLieux(lieux: List<Lieu>) = lieuDao.insererTous(lieux)
 
     suspend fun ajouterLieu(lieu: Lieu): Long = lieuDao.inserer(lieu)
 
