@@ -1,0 +1,48 @@
+# CGExcel — Fidélo — Cyrille Gindre — © 2026 — version 0.1.0
+# Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
+# En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
+# action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
+# c'est vous qui voyez.
+#
+# Catalogue des versions : chaque bibliothèque est déclarée une seule fois ici,
+# avec la raison de sa présence.
+
+[versions]
+agp = "8.13.0"                # Android Gradle Plugin : sait fabriquer un APK
+kotlin = "2.2.21"
+ksp = "2.2.21-2.0.5"          # générateur de code utilisé par Room
+composeBom = "2025.08.00"     # aligne entre elles toutes les briques Compose
+coreKtx = "1.16.0"
+activityCompose = "1.10.1"
+lifecycle = "2.9.2"
+navigation = "2.9.3"
+room = "2.7.2"
+zxing = "3.5.3"
+
+[libraries]
+# Fonctions utilitaires Kotlin pour l'API Android.
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+# Pont entre l'écran Android (activité) et Compose.
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+# ViewModel : garde l'état d'un écran, y compris quand on tourne le téléphone.
+androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+# Passage d'un écran à l'autre et bouton retour.
+androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigation" }
+# Jetpack Compose : l'interface graphique.
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+# Jeu d'icônes de base (+, retour, corbeille…), le jeu complet étant inutilement lourd.
+androidx-compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
+# Room : base SQLite locale.
+androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+# ZXing (partie calcul seulement) : génère l'image des codes-barres.
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
