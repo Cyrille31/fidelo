@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.2
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.3
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -144,7 +144,11 @@ internal fun EtapeSaisie(
     enTete: @Composable () -> Unit = {},
 ) {
     var saisie by rememberSaveable { mutableStateOf(valeurInitiale) }
-    var nomFormat by rememberSaveable { mutableStateOf((formatInitial ?: FormatCode.EAN_13).name) }
+    var nomFormat by rememberSaveable {
+        mutableStateOf((formatInitial ?: FormatCode.deviner(valeurInitiale) ?: FormatCode.EAN_13).name)
+    }
+    // Format deviné d'après le numéro tant que l'utilisateur n'en a pas choisi un lui-même.
+    var auto by rememberSaveable { mutableStateOf(formatInitial == null) }
     val format = FormatCode.depuisNom(nomFormat) ?: FormatCode.EAN_13
     val valeur = CreationViewModel.normaliser(saisie, format)
     val erreur = if (valeur.isEmpty()) null else BarcodeRenderer.verifier(valeur, format)
@@ -159,18 +163,41 @@ internal fun EtapeSaisie(
                 Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onErrorContainer)
             }
         }
-        SelecteurFormat(format, onChoix = { nomFormat = it.name })
         OutlinedTextField(
             value = saisie,
-            onValueChange = { saisie = it },
+            onValueChange = {
+                saisie = it
+                if (auto) FormatCode.deviner(it)?.let { f -> nomFormat = f.name }
+            },
             label = { Text("Numéro de la carte") },
             singleLine = true,
             isError = erreur != null,
-            supportingText = { Text(erreur ?: "${format.libelle} : ${format.aide}") },
+            supportingText = {
+                Text(
+                    erreur ?: when {
+                        !auto -> "${format.libelle} : ${format.aide}"
+                        format == FormatCode.UPC_A -> "Format choisi d'après le numéro : UPC-A, rangé en EAN-13 avec un 0 devant"
+                        else -> "Format choisi d'après le numéro : ${format.libelle}"
+                    },
+                )
+            },
             keyboardOptions = KeyboardOptions(
-                keyboardType = if (format.numerique) KeyboardType.Number else KeyboardType.Ascii,
+                // En automatique, le clavier complet permet aussi les numéros avec des lettres.
+                keyboardType = if (!auto && format.numerique) KeyboardType.Number else KeyboardType.Ascii,
             ),
             modifier = Modifier.fillMaxWidth(),
+        )
+        SelecteurFormat(
+            format,
+            auto = auto,
+            onAuto = {
+                auto = true
+                FormatCode.deviner(saisie)?.let { f -> nomFormat = f.name }
+            },
+            onChoix = {
+                auto = false
+                nomFormat = it.name
+            },
         )
         if (valeur.isNotEmpty() && erreur == null) {
             Text("Aperçu", style = MaterialTheme.typography.labelLarge)
@@ -184,7 +211,10 @@ internal fun EtapeSaisie(
             }
         }
         Button(
-            onClick = { onValider(valeur, format) },
+            onClick = {
+                val (v, f) = FormatCode.canonique(valeur, format)
+                onValider(v, f)
+            },
             enabled = valeur.isNotEmpty() && erreur == null,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(bouton) }
@@ -311,14 +341,21 @@ private fun EtapeTexte(
 
 /** Bouton qui déroule la liste des onze formats. */
 @Composable
-private fun SelecteurFormat(format: FormatCode, onChoix: (FormatCode) -> Unit) {
+private fun SelecteurFormat(format: FormatCode, auto: Boolean, onAuto: () -> Unit, onChoix: (FormatCode) -> Unit) {
     var ouvert by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(onClick = { ouvert = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("Format : ${format.libelle}", Modifier.weight(1f))
+            Text("Format : ${format.libelle}" + if (auto) " (automatique)" else "", Modifier.weight(1f))
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(expanded = ouvert, onDismissRequest = { ouvert = false }) {
+            DropdownMenuItem(
+                text = { Text("Automatique (d'après le numéro)") },
+                onClick = {
+                    onAuto()
+                    ouvert = false
+                },
+            )
             FormatCode.entries.forEach { f ->
                 DropdownMenuItem(
                     text = { Text(f.libelle) },

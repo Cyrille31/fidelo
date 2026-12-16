@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.2
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.3
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -243,7 +243,11 @@ class CreationViewModel(private val depot: CarteRepository) : ViewModel() {
          * Nettoie un numéro saisi : pour les formats numériques, on ne garde que
          * les chiffres (les espaces recopiés depuis la carte sont ignorés).
          */
-        fun normaliser(valeur: String, format: FormatCode): String =
-            if (format.numerique) valeur.filter { it in '0'..'9' } else valeur.trim()
+        fun normaliser(valeur: String, format: FormatCode): String = when {
+            format.numerique -> valeur.filter { it in '0'..'9' }
+            // Un numéro tout en chiffres recopié avec des espaces (« 913 572 … ») : on les retire.
+            valeur.all { it in '0'..'9' || it.isWhitespace() } -> valeur.filterNot { it.isWhitespace() }
+            else -> valeur.trim()
+        }
     }
 }

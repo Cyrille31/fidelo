@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.2
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.3
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -49,5 +49,45 @@ enum class FormatCode(
 
         /** Retrouve un format à partir de son équivalent ZXing, ou null s'il n'est pas accepté. */
         fun depuisZxing(format: BarcodeFormat): FormatCode? = entries.firstOrNull { it.zxing == format }
+
+        /**
+         * Devine le format le plus probable d'un numéro tapé à la main, ou null
+         * si rien n'est encore saisi. Règles, par ordre :
+         * - 13 chiffres : EAN-13 (une clé fausse sera signalée, c'est souvent une faute de frappe) ;
+         * - 12 chiffres dont la clé est juste : UPC-A (rangé ensuite en EAN-13 précédé d'un 0) ;
+         * - 8 chiffres dont la clé est juste : EAN-8 ;
+         * - tout autre numéro, ou texte court sans accents : Code 128, le plus courant
+         *   sur les cartes de fidélité ;
+         * - texte long ou accentué : QR Code.
+         */
+        fun deviner(saisie: String): FormatCode? {
+            val texte = saisie.trim()
+            if (texte.isEmpty()) return null
+            val chiffres = texte.filterNot { it.isWhitespace() }
+            if (chiffres.all { it in '0'..'9' }) {
+                return when {
+                    chiffres.length == 13 -> EAN_13
+                    chiffres.length == 12 && cleValide(chiffres) -> UPC_A
+                    chiffres.length == 8 && cleValide(chiffres) -> EAN_8
+                    else -> CODE_128
+                }
+            }
+            return if (texte.length <= 48 && texte.all { it.code in 32..126 }) CODE_128 else QR_CODE
+        }
+
+        /** Vrai si le dernier chiffre est la clé de contrôle EAN / UPC des précédents. */
+        fun cleValide(chiffres: String): Boolean {
+            val somme = chiffres.dropLast(1).reversed()
+                .mapIndexed { i, c -> (c - '0') * (if (i % 2 == 0) 3 else 1) }.sum()
+            return (10 - somme % 10) % 10 == chiffres.last() - '0'
+        }
+
+        /**
+         * Forme sous laquelle un code est rangé. Un UPC-A est un EAN-13 commençant
+         * par 0, aux barres identiques : en Europe il est imprimé sur 13 chiffres,
+         * on le range donc ainsi.
+         */
+        fun canonique(valeur: String, format: FormatCode): Pair<String, FormatCode> =
+            if (format == UPC_A && valeur.length == 12) "0$valeur" to EAN_13 else valeur to format
     }
 }
