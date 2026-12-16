@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    CGExcel — Fidélo
+    Auteur : Cyrille Gindre — © 2026 — version 0.4.1
+    Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
+    En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
+    action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
+    c'est vous qui voyez.
+-->
+<!-- Dossiers que Fidélo peut confier temporairement à une autre application. -->
+<paths>
+    <!-- APK d'une mise à jour, transmis à l'installateur d'Android. -->
+    <cache-path name="maj" path="maj/" />
+</paths>

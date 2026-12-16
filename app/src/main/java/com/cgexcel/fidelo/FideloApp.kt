@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.4.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.4.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -16,6 +16,7 @@ import com.cgexcel.fidelo.data.CarteRepository
 import com.cgexcel.fidelo.data.FideloDatabase
 import com.cgexcel.fidelo.data.ImageStore
 import com.cgexcel.fidelo.location.Localisateur
+import com.cgexcel.fidelo.reseau.MiseAJour
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,8 @@ class FideloApp : Application() {
     val depot by lazy { CarteRepository(base.carteDao(), base.lieuDao(), ImageStore(this)) }
 
     val localisateur by lazy { Localisateur(this) }
+
+    val miseAJour by lazy { MiseAJour(this) }
 
     private val portee = MainScope()
     private var releve: Job? = null

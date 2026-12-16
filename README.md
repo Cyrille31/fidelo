@@ -6,23 +6,38 @@ Marque **CGExcel** — auteur **Cyrille Gindre** — © 2026.
 
 ## Récupérer et installer l'APK
 
-L'application est compilée automatiquement par GitHub Actions à chaque envoi sur
-la branche `main` ; il n'y a rien à installer sur votre ordinateur.
+### Première installation
 
-1. Sur la page du dépôt, ouvrez l'onglet **Actions**.
-2. Cliquez sur la dernière exécution réussie (coche verte) de
-   « Compilation de l'APK ».
-3. En bas de la page, section **Artifacts**, téléchargez
-   `fidelo-<version>-debug` (il faut être connecté à GitHub). C'est un `.zip`
-   qui contient le fichier `fidelo-<version>-debug.apk`.
-4. Copiez l'APK sur le téléphone (câble, Google Drive, courriel…) et ouvrez-le
-   avec l'application « Fichiers ». Android demande d'autoriser l'installation
-   d'applications de cette source : acceptez pour cette fois.
+1. Depuis le téléphone, ouvrez la page
+   [Releases du dépôt](https://github.com/Cyrille31/fidelo/releases/latest)
+   (aucun compte GitHub nécessaire).
+2. Touchez le fichier `fidelo-<version>-debug.apk` pour le télécharger.
+3. Ouvrez-le : Android demande d'autoriser l'installation d'applications de
+   cette source (le navigateur). Acceptez pour cette fois.
+
+L'APK est aussi disponible comme artefact dans l'onglet **Actions** du dépôt
+(il faut alors être connecté à GitHub, et le fichier est dans un `.zip`).
+
+### Mises à jour
+
+Fidélo vérifie au plus une fois par jour, à l'ouverture, si une nouvelle version
+est publiée (ou à la demande : menu ⋮ → « Rechercher une mise à jour »). Il
+affiche alors les nouveautés et propose **Installer** : l'APK est téléchargé
+puis confié à l'installateur d'Android. La première fois, Android demande
+d'autoriser Fidélo à « installer des applications inconnues » ; un bouton mène
+au bon réglage.
 
 Les mises à jour s'installent **par-dessus** la version précédente sans perdre
 vos cartes : tous les APK sont signés avec la même clé (`app/debug.keystore`).
 
-## Ce que fait l'application (version 0.4.0)
+### Publication (pour le développeur)
+
+À chaque envoi sur `main`, le workflow GitHub Actions compile l'APK et le publie
+comme Release `v<version>`, avec la liste des commits depuis la version
+précédente. Pour qu'une modification soit proposée aux téléphones, il faut donc
+augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
+
+## Ce que fait l'application (version 0.4.1)
 
 - Grille des cartes, 2 ou 3 colonnes selon la largeur de l'écran, avec l'image
   du recto. À chaque ouverture, Fidélo relève une fois la position et classe :
@@ -74,10 +89,10 @@ vos cartes : tous les APK sont signés avec la même clé (`app/debug.keystore`)
 
 ## Confidentialité
 
-Pas de compte, pas de publicité, pas de serveur. Internet ne sert qu'à une
-chose : chercher le logo d'une enseigne sur Wikidata (la base de connaissances
-de Wikipédia) au moment où vous créez une carte. Seul le nom de l'enseigne est
-envoyé ; vos numéros de carte, photos et commentaires ne quittent jamais le
+Pas de compte, pas de publicité, pas de serveur. Internet ne sert qu'à deux
+choses : chercher le logo d'une enseigne sur Wikidata (la base de connaissances
+de Wikipédia) au moment où vous créez une carte, et vérifier sur GitHub s'il
+existe une nouvelle version de Fidélo. Seul le nom de l'enseigne est envoyé ; vos numéros de carte, photos et commentaires ne quittent jamais le
 téléphone. La caméra n'est demandée qu'au moment du scan.
 
 La position n'est demandée que « pendant l'utilisation de l'application » :

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     CGExcel — Fidélo
-    Auteur : Cyrille Gindre — © 2026 — version 0.4.0
+    Auteur : Cyrille Gindre — © 2026 — version 0.4.1
     Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
     En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
     action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -16,6 +16,8 @@
         ne quitte le téléphone.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Installation des mises à jour de Fidélo téléchargées depuis GitHub. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Ajoutée d'office par ML Kit, inutile ici : on la retire. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
@@ -43,6 +45,18 @@
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
         android:theme="@style/Theme.Fidelo">
+
+        <!-- Partage temporaire d'un fichier avec une autre application
+             (l'installateur d'Android pour les mises à jour). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fichiers"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/chemins_partages" />
+        </provider>
 
         <activity
             android:name=".MainActivity"

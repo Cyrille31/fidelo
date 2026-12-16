@@ -1,11 +1,12 @@
-# CGExcel — Fidélo — Cyrille Gindre — © 2026 — version 0.4.0
+# CGExcel — Fidélo — Cyrille Gindre — © 2026 — version 0.4.1
 # Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
 # En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
 # action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
 # c'est vous qui voyez.
 #
-# Compile l'APK de debug à chaque push sur main et le publie comme
-# « artefact » téléchargeable depuis l'onglet Actions du dépôt.
+# Compile l'APK de debug à chaque push sur main, le publie comme « artefact »
+# (onglet Actions) et comme « Release » publique (page Releases du dépôt).
+# C'est la Release que Fidélo consulte pour proposer ses mises à jour.
 
 name: Compilation de l'APK
 
@@ -16,7 +17,7 @@ on:
   workflow_dispatch: # bouton « Run workflow » pour relancer à la main
 
 permissions:
-  contents: read
+  contents: write # nécessaire pour publier la Release
 
 jobs:
   apk:
@@ -24,6 +25,8 @@ jobs:
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # tout l'historique, pour lister les changements depuis la version précédente
 
       - name: Installer Java 17
         uses: actions/setup-java@v6
@@ -61,3 +64,27 @@ jobs:
           name: fidelo-${{ env.VERSION }}-debug
           path: sortie/*.apk
           if-no-files-found: error
+
+      - name: Publier la version (Release GitHub)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ETIQUETTE="v$VERSION"
+          PRECEDENTE="$(git tag --list 'v*' --sort=-v:refname | grep -vx "$ETIQUETTE" | head -1 || true)"
+          {
+            echo "Nouveautés de Fidélo $VERSION :"
+            echo
+            if [ -n "$PRECEDENTE" ]; then
+              git log --no-merges --pretty='- %s' "$PRECEDENTE..HEAD"
+            else
+              echo "- Première version publiée automatiquement."
+            fi
+          } > notes.md
+          if gh release view "$ETIQUETTE" > /dev/null 2>&1; then
+            # Même numéro de version : on remplace simplement l'APK.
+            gh release upload "$ETIQUETTE" "sortie/fidelo-$VERSION-debug.apk" --clobber
+          else
+            gh release create "$ETIQUETTE" "sortie/fidelo-$VERSION-debug.apk" \
+              --title "Fidélo $VERSION" --notes-file notes.md --target "$GITHUB_SHA" --latest
+          fi
