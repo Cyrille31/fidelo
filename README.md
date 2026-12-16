@@ -37,7 +37,7 @@ comme Release `v<version>`, avec la liste des commits depuis la version
 précédente. Pour qu'une modification soit proposée aux téléphones, il faut donc
 augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
 
-## Ce que fait l'application (version 0.4.1)
+## Ce que fait l'application (version 0.5.0)
 
 - Grille des cartes, 2 ou 3 colonnes selon la largeur de l'écran, avec l'image
   du recto. À chaque ouverture, Fidélo relève une fois la position et classe :
@@ -67,6 +67,17 @@ augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
 - Formats : EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, ITF, QR Code,
   Data Matrix, PDF417, Aztec.
 
+- **Recherche** par nom (loupe de l'écran principal), sans tenir compte des
+  accents ni des majuscules.
+- **Image d'une carte** (menu ⋮ de la fiche → « Modifier l'image ») :
+  pivoter d'un quart de tour, redresser (± 20°), recadrer au doigt (au format
+  carte ou libre). Pour effacer une partie, utiliser un tampon ou ajouter du
+  texte : « Ouvrir dans un éditeur » confie l'image à un éditeur du téléphone
+  (Galerie, Google Photos, Snapseed…) ; s'il enregistre une copie, « Remplacer
+  par une image… » la récupère. L'image peut aussi être retirée.
+- **Renommer** une carte (menu ⋮ de la fiche).
+- Écran **« À propos »** (menu ⋮ de l'écran principal) : version, licence,
+  confidentialité, sources, recherche de mise à jour.
 - **Sauvegarde** (menu ⋮ de l'écran principal) :
   - « Exporter une sauvegarde » écrit un fichier `fidelo-sauvegarde-AAAA-MM-JJ.zip`
     à l'endroit de votre choix (téléphone, Google Drive…). Il contient
@@ -78,7 +89,6 @@ augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
     lieux manquants) ou **Remplacer** (tout est effacé puis restauré, après
     confirmation).
 
-À venir : écran « À propos » et finitions.
 
 ### Conseils de scan
 
@@ -108,7 +118,7 @@ envoyée nulle part.
 | `app/src/main/java/com/cgexcel/fidelo/barcode` | formats, génération (ZXing), lecture (ML Kit) |
 | `app/src/main/java/com/cgexcel/fidelo/backup` | export et import de la sauvegarde `.zip` |
 | `app/src/main/java/com/cgexcel/fidelo/location` | relevé ponctuel de la position |
-| `app/src/main/java/com/cgexcel/fidelo/reseau` | recherche de logos (Wikidata) |
+| `app/src/main/java/com/cgexcel/fidelo/reseau` | recherche de logos (Wikidata), mises à jour (GitHub) |
 | `app/src/main/java/com/cgexcel/fidelo/ui` | écrans Compose : grille, fiche, création, caméra |
 | `app/src/main/res` | icônes, couleurs, textes |
 | `gradle/libs.versions.toml` | versions des bibliothèques, chacune justifiée |

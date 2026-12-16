@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.4.1
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -85,7 +85,7 @@ import kotlin.math.roundToInt
  * le nom, le commentaire, le favori et les lieux associés.
  */
 @Composable
-fun FicheScreen(id: Long, onRetour: () -> Unit) {
+fun FicheScreen(id: Long, onRetour: () -> Unit, onRetoucher: (Long) -> Unit) {
     val vm = fideloViewModel { FicheViewModel(it, id) }
     val app = fideloApp()
     val carte by vm.carte.collectAsState()
@@ -99,6 +99,7 @@ fun FicheScreen(id: Long, onRetour: () -> Unit) {
     LaunchedEffect(Unit) { vm.messages.collect { bandeau.showSnackbar(it) } }
 
     var menu by remember { mutableStateOf(false) }
+    var renommage by remember { mutableStateOf(false) }
     var confirmerSuppression by remember { mutableStateOf(false) }
     var commentaireVisible by remember { mutableStateOf(false) }
     var editionCommentaire by remember { mutableStateOf(false) }
@@ -125,6 +126,20 @@ fun FicheScreen(id: Long, onRetour: () -> Unit) {
                         Icon(Icons.Filled.MoreVert, contentDescription = "Plus d'actions")
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Modifier l'image") },
+                            onClick = {
+                                menu = false
+                                onRetoucher(id)
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Renommer la carte") },
+                            onClick = {
+                                menu = false
+                                renommage = true
+                            },
+                        )
                         DropdownMenuItem(
                             text = { Text("Chercher le logo") },
                             onClick = {
@@ -249,6 +264,20 @@ fun FicheScreen(id: Long, onRetour: () -> Unit) {
     }
 
     // --- Fenêtres de dialogue ------------------------------------------------
+
+    if (renommage) {
+        DialogueTexte(
+            titre = "Renommer la carte",
+            valeurInitiale = carte?.nom ?: "",
+            etiquette = "Nom de l'enseigne",
+            multiligne = false,
+            onValider = {
+                renommage = false
+                vm.renommer(it)
+            },
+            onAnnuler = { renommage = false },
+        )
+    }
 
     if (editionCommentaire) {
         DialogueTexte(

@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.4.1
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -70,6 +70,12 @@ class FicheViewModel(private val app: FideloApp, private val id: Long) : ViewMod
     fun basculerFavori() {
         val c = carte.value ?: return
         viewModelScope.launch { depot.basculerFavori(c) }
+    }
+
+    fun renommer(nom: String) {
+        val c = carte.value ?: return
+        if (nom.isBlank()) return
+        viewModelScope.launch { depot.renommer(c, nom) }
     }
 
     /** Enregistre le commentaire ; null ou vide pour le supprimer. */

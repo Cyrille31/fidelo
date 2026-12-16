@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.4.1
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -17,9 +17,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.cgexcel.fidelo.ui.apropos.AProposScreen
 import com.cgexcel.fidelo.ui.creation.CreationScreen
 import com.cgexcel.fidelo.ui.fiche.FicheScreen
 import com.cgexcel.fidelo.ui.grille.GrilleScreen
+import com.cgexcel.fidelo.ui.retouche.RetoucheScreen
 
 /**
  * Le plan de l'application : chaque écran a une adresse (« grille »,
@@ -34,6 +36,7 @@ fun FideloNavigation() {
             GrilleScreen(
                 onOuvrir = { id -> if (entree.actif()) nav.navigate("fiche/$id") },
                 onAjouter = { if (entree.actif()) nav.navigate("nouvelle") },
+                onAPropos = { if (entree.actif()) nav.navigate("apropos") },
             )
         }
         composable(
@@ -43,7 +46,20 @@ fun FideloNavigation() {
             FicheScreen(
                 id = entree.arguments?.getLong("id") ?: 0L,
                 onRetour = { if (entree.actif()) nav.popBackStack() },
+                onRetoucher = { id -> if (entree.actif()) nav.navigate("retouche/$id") },
             )
+        }
+        composable(
+            "retouche/{id}",
+            arguments = listOf(navArgument("id") { type = NavType.LongType }),
+        ) { entree ->
+            RetoucheScreen(
+                id = entree.arguments?.getLong("id") ?: 0L,
+                onRetour = { if (entree.actif()) nav.popBackStack() },
+            )
+        }
+        composable("apropos") { entree ->
+            AProposScreen(onRetour = { if (entree.actif()) nav.popBackStack() })
         }
         composable("nouvelle") { entree ->
             CreationScreen(

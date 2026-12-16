@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.4.1
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -9,6 +9,14 @@
 
 package com.cgexcel.fidelo.ui.grille
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import java.text.Normalizer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.MoreVert
@@ -78,7 +86,7 @@ import com.cgexcel.fidelo.ui.theme.RougeFidelo
 
 /** Écran principal : la grille des cartes. */
 @Composable
-fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit) {
+fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit, onAPropos: () -> Unit) {
     val vm = fideloViewModel { GrilleViewModel(it) }
     val sections by vm.sections.collectAsState()
     val sauvegarde by vm.sauvegarde.collectAsState()
@@ -87,6 +95,12 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit) {
     val bandeau = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { bandeau.showSnackbar(it) } }
     var menu by remember { mutableStateOf(false) }
+
+    // Recherche par nom : null quand le champ de recherche est fermé.
+    var recherche by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = recherche != null) { recherche = null }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(recherche != null) { if (recherche != null) focus.requestFocus() }
 
     // Sélecteur de fichiers d'Android : où enregistrer, quel fichier relire.
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
@@ -111,34 +125,61 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit) {
 
     Scaffold(
         topBar = {
-            BarreFidelo("Fidélo") {
-                Box {
-                    IconButton(onClick = { menu = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = "Menu")
+            Column {
+                BarreFidelo("Fidélo") {
+                    IconButton(onClick = { recherche = if (recherche == null) "" else null }) {
+                        Icon(Icons.Filled.Search, contentDescription = "Rechercher une carte")
                     }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text("Exporter une sauvegarde") },
-                            onClick = {
-                                menu = false
-                                exporter.launch(Sauvegarde.nomParDefaut())
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Importer une sauvegarde") },
-                            onClick = {
-                                menu = false
-                                importer.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Rechercher une mise à jour") },
-                            onClick = {
-                                menu = false
-                                app.miseAJour.verifier(manuelle = true)
-                            },
-                        )
+                    Box {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = "Menu")
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Exporter une sauvegarde") },
+                                onClick = {
+                                    menu = false
+                                    exporter.launch(Sauvegarde.nomParDefaut())
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Importer une sauvegarde") },
+                                onClick = {
+                                    menu = false
+                                    importer.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Rechercher une mise à jour") },
+                                onClick = {
+                                    menu = false
+                                    app.miseAJour.verifier(manuelle = true)
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("À propos") },
+                                onClick = {
+                                    menu = false
+                                    onAPropos()
+                                },
+                            )
+                        }
                     }
+                }
+                recherche?.let { texte ->
+                    OutlinedTextField(
+                        value = texte,
+                        onValueChange = { recherche = it },
+                        placeholder = { Text("Nom de l'enseigne") },
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        trailingIcon = {
+                            IconButton(onClick = { recherche = null }) {
+                                Icon(Icons.Filled.Close, contentDescription = "Fermer la recherche")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).focusRequester(focus),
+                    )
                 }
             }
         },
@@ -149,7 +190,7 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit) {
             }
         },
     ) { marges ->
-        val liste = sections
+        val liste = sections?.let { filtrer(it, recherche) }
         when {
             liste == null -> Box(Modifier.padding(marges))
             liste.isEmpty() -> Box(
@@ -157,7 +198,11 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    "Aucune carte pour l'instant.\nTouchez + pour ajouter votre première carte.",
+                    if (recherche.isNullOrBlank()) {
+                        "Aucune carte pour l'instant.\nTouchez + pour ajouter votre première carte."
+                    } else {
+                        "Aucune carte ne correspond à « ${recherche?.trim()} »."
+                    },
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyLarge,
                 )
@@ -194,6 +239,19 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit) {
     }
 
     DialoguesSauvegarde(sauvegarde, vm)
+}
+
+/** Sans accents ni majuscules : « Éléphant » devient « elephant ». */
+private fun simplifier(texte: String): String =
+    Normalizer.normalize(texte, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
+
+/** Ne garde que les cartes dont le nom contient le texte recherché. */
+private fun filtrer(sections: List<Section>, recherche: String?): List<Section> {
+    if (recherche.isNullOrBlank()) return sections
+    val cle = simplifier(recherche.trim())
+    return sections
+        .map { s -> s.copy(cartes = s.cartes.filter { simplifier(it.nom).contains(cle) }) }
+        .filter { it.cartes.isNotEmpty() }
 }
 
 @Composable
