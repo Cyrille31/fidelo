@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -88,7 +88,7 @@ fun AProposScreen(onRetour: () -> Unit) {
                 )
                 Text(
                     "Internet ne sert qu'à chercher le logo d'une enseigne (seul son nom est envoyé à " +
-                        "Wikidata) et à vérifier s'il existe une nouvelle version de Fidélo (GitHub).",
+                        "Wikidata et Wikimedia Commons) et à vérifier s'il existe une nouvelle version de Fidélo (GitHub).",
                 )
                 Text(
                     "La position n'est relevée que pendant l'utilisation : une fois à l'ouverture, et " +

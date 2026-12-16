@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -68,6 +68,7 @@ import com.cgexcel.fidelo.data.Carte
 import com.cgexcel.fidelo.data.Lieu
 import com.cgexcel.fidelo.location.distanceMetres
 import com.cgexcel.fidelo.ui.BarreFidelo
+import com.cgexcel.fidelo.ui.AutresSourcesLogo
 import com.cgexcel.fidelo.ui.CarteLogo
 import com.cgexcel.fidelo.ui.CodeBarres
 import com.cgexcel.fidelo.ui.DialogueTexte
@@ -85,7 +86,7 @@ import kotlin.math.roundToInt
  * le nom, le commentaire, le favori et les lieux associés.
  */
 @Composable
-fun FicheScreen(id: Long, onRetour: () -> Unit, onRetoucher: (Long) -> Unit) {
+fun FicheScreen(id: Long, onRetour: () -> Unit, onRetoucher: (Long) -> Unit, onModifierCode: (Long) -> Unit) {
     val vm = fideloViewModel { FicheViewModel(it, id) }
     val app = fideloApp()
     val carte by vm.carte.collectAsState()
@@ -131,6 +132,13 @@ fun FicheScreen(id: Long, onRetour: () -> Unit, onRetoucher: (Long) -> Unit) {
                             onClick = {
                                 menu = false
                                 onRetoucher(id)
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Modifier le code-barres") },
+                            onClick = {
+                                menu = false
+                                onModifierCode(id)
                             },
                         )
                         DropdownMenuItem(
@@ -375,6 +383,7 @@ fun FicheScreen(id: Long, onRetour: () -> Unit, onRetoucher: (Long) -> Unit) {
                             etat.logos.forEach { logo -> CarteLogo(logo, onClick = { vm.choisirLogo(logo) }) }
                         }
                     }
+                    if (etat !is EtatLogos.Recherche) AutresSourcesLogo(carte?.nom ?: "", onImage = vm::logoChoisi)
                 }
             },
             confirmButton = { TextButton(onClick = vm::fermerLogos) { Text("Fermer") } },

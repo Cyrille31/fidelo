@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -10,6 +10,7 @@
 package com.cgexcel.fidelo.ui.fiche
 
 import android.location.Location
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cgexcel.fidelo.FideloApp
@@ -148,6 +149,22 @@ class FicheViewModel(private val app: FideloApp, private val id: Long) : ViewMod
         _logos.value = null
         viewModelScope.launch {
             val image = withContext(Dispatchers.Default) { carteAvecLogo(logo.image, RATIO_CARTE) }
+            depot.remplacerRecto(c, image)
+            _messages.emit("Logo enregistré.")
+        }
+    }
+
+    /** Logo téléchargé (Google Images…) : posé sur une carte blanche, il devient l'image. */
+    fun logoChoisi(uri: Uri) {
+        val c = carte.value ?: return
+        _logos.value = null
+        viewModelScope.launch {
+            val logo = depot.images.importer(uri)
+            if (logo == null) {
+                _messages.emit("Impossible de lire cette image.")
+                return@launch
+            }
+            val image = withContext(Dispatchers.Default) { carteAvecLogo(logo, RATIO_CARTE) }
             depot.remplacerRecto(c, image)
             _messages.emit("Logo enregistré.")
         }

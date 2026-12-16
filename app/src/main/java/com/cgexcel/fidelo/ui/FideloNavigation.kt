@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -18,6 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.cgexcel.fidelo.ui.apropos.AProposScreen
+import com.cgexcel.fidelo.ui.code.CodeScreen
 import com.cgexcel.fidelo.ui.creation.CreationScreen
 import com.cgexcel.fidelo.ui.fiche.FicheScreen
 import com.cgexcel.fidelo.ui.grille.GrilleScreen
@@ -47,6 +48,16 @@ fun FideloNavigation() {
                 id = entree.arguments?.getLong("id") ?: 0L,
                 onRetour = { if (entree.actif()) nav.popBackStack() },
                 onRetoucher = { id -> if (entree.actif()) nav.navigate("retouche/$id") },
+                onModifierCode = { id -> if (entree.actif()) nav.navigate("code/$id") },
+            )
+        }
+        composable(
+            "code/{id}",
+            arguments = listOf(navArgument("id") { type = NavType.LongType }),
+        ) { entree ->
+            CodeScreen(
+                id = entree.arguments?.getLong("id") ?: 0L,
+                onRetour = { if (entree.actif()) nav.popBackStack() },
             )
         }
         composable(

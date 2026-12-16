@@ -37,7 +37,7 @@ comme Release `v<version>`, avec la liste des commits depuis la version
 précédente. Pour qu'une modification soit proposée aux téléphones, il faut donc
 augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
 
-## Ce que fait l'application (version 0.5.0)
+## Ce que fait l'application (version 0.5.1)
 
 - Grille des cartes, 2 ou 3 colonnes selon la largeur de l'écran, avec l'image
   du recto. À chaque ouverture, Fidélo relève une fois la position et classe :
@@ -62,7 +62,10 @@ augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
   2. **recto** : photo cadrée de la carte, ou image choisie dans la galerie
      (logo, capture d'écran) pour les cartes sans support physique ;
   3. **nom** de l'enseigne ; sans photo du recto, Fidélo propose alors le
-     **logo** de l'enseigne, trouvé sur Internet (Wikidata) ;
+     **logos** de l'enseigne trouvés sur Internet (Wikidata et Wikimedia
+     Commons, jusqu'à huit propositions) ; si aucun ne convient, « Chercher sur
+     Google Images » ouvre le navigateur : appui long sur le logo, « Télécharger
+     l'image », puis « Choisir l'image téléchargée » dans Fidélo ;
   4. **commentaire** facultatif.
 - Formats : EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, ITF, QR Code,
   Data Matrix, PDF417, Aztec.
@@ -76,6 +79,9 @@ augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
   (Galerie, Google Photos, Snapseed…) ; s'il enregistre une copie, « Remplacer
   par une image… » la récupère. L'image peut aussi être retirée.
 - **Renommer** une carte (menu ⋮ de la fiche).
+- **Modifier le code-barres** d'une carte (menu ⋮ de la fiche) : corriger le
+  numéro ou le format (pré-remplis), scanner à nouveau, ou en dernier recours
+  garder une photo du code.
 - Écran **« À propos »** (menu ⋮ de l'écran principal) : version, licence,
   confidentialité, sources, recherche de mise à jour.
 - **Sauvegarde** (menu ⋮ de l'écran principal) :
@@ -100,9 +106,10 @@ augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
 ## Confidentialité
 
 Pas de compte, pas de publicité, pas de serveur. Internet ne sert qu'à deux
-choses : chercher le logo d'une enseigne sur Wikidata (la base de connaissances
-de Wikipédia) au moment où vous créez une carte, et vérifier sur GitHub s'il
-existe une nouvelle version de Fidélo. Seul le nom de l'enseigne est envoyé ; vos numéros de carte, photos et commentaires ne quittent jamais le
+choses : chercher le logo d'une enseigne sur Wikidata et Wikimedia Commons (la base de
+connaissances et la photothèque de Wikipédia), et vérifier sur GitHub s'il
+existe une nouvelle version de Fidélo. Seul le nom de l'enseigne est envoyé
+(le bouton « Chercher sur Google Images » ouvre votre navigateur, pas Fidélo) ; vos numéros de carte, photos et commentaires ne quittent jamais le
 téléphone. La caméra n'est demandée qu'au moment du scan.
 
 La position n'est demandée que « pendant l'utilisation de l'application » :
@@ -118,7 +125,7 @@ envoyée nulle part.
 | `app/src/main/java/com/cgexcel/fidelo/barcode` | formats, génération (ZXing), lecture (ML Kit) |
 | `app/src/main/java/com/cgexcel/fidelo/backup` | export et import de la sauvegarde `.zip` |
 | `app/src/main/java/com/cgexcel/fidelo/location` | relevé ponctuel de la position |
-| `app/src/main/java/com/cgexcel/fidelo/reseau` | recherche de logos (Wikidata), mises à jour (GitHub) |
+| `app/src/main/java/com/cgexcel/fidelo/reseau` | recherche de logos (Wikidata, Commons), mises à jour (GitHub) |
 | `app/src/main/java/com/cgexcel/fidelo/ui` | écrans Compose : grille, fiche, création, caméra |
 | `app/src/main/res` | icônes, couleurs, textes |
 | `gradle/libs.versions.toml` | versions des bibliothèques, chacune justifiée |

@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import com.cgexcel.fidelo.barcode.BarcodeRenderer
 import com.cgexcel.fidelo.barcode.FormatCode
 import com.cgexcel.fidelo.ui.BarreFidelo
+import com.cgexcel.fidelo.ui.AutresSourcesLogo
 import com.cgexcel.fidelo.ui.CarteLogo
 import com.cgexcel.fidelo.ui.EtatLogos
 import com.cgexcel.fidelo.ui.CodeBarres
@@ -91,7 +92,14 @@ fun CreationScreen(onQuitter: () -> Unit, onCree: (Long) -> Unit) {
         Box(Modifier.padding(marges).fillMaxSize()) {
             when (etape) {
                 Etape.SCAN -> EtapeScan(onLu = vm::codeLu, onManuel = vm::saisieManuelle)
-                Etape.SAISIE -> EtapeSaisie(brouillon, onValider = vm::codeSaisi, onPhoto = vm::photographierCode)
+                Etape.SAISIE -> EtapeSaisie(
+                    valeurInitiale = brouillon.valeur,
+                    formatInitial = brouillon.format,
+                    alerte = brouillon.alerte,
+                    bouton = "Continuer",
+                    onValider = vm::codeSaisi,
+                    onPhoto = vm::photographierCode,
+                )
                 Etape.PHOTO_CODE -> EtapePhoto(
                     titre = "Dernier recours : photographiez le code-barres",
                     detail = "Bien net et bien droit. La photo sera présentée telle quelle en caisse : " +
@@ -126,9 +134,17 @@ fun CreationScreen(onQuitter: () -> Unit, onCree: (Long) -> Unit) {
 
 /** Saisie (ou correction) du numéro et du format, avec le dernier recours photo. */
 @Composable
-private fun EtapeSaisie(brouillon: Brouillon, onValider: (String, FormatCode) -> Unit, onPhoto: () -> Unit) {
-    var saisie by rememberSaveable { mutableStateOf(brouillon.valeur) }
-    var nomFormat by rememberSaveable { mutableStateOf((brouillon.format ?: FormatCode.EAN_13).name) }
+internal fun EtapeSaisie(
+    valeurInitiale: String,
+    formatInitial: FormatCode?,
+    alerte: String?,
+    bouton: String,
+    onValider: (String, FormatCode) -> Unit,
+    onPhoto: () -> Unit,
+    enTete: @Composable () -> Unit = {},
+) {
+    var saisie by rememberSaveable { mutableStateOf(valeurInitiale) }
+    var nomFormat by rememberSaveable { mutableStateOf((formatInitial ?: FormatCode.EAN_13).name) }
     val format = FormatCode.depuisNom(nomFormat) ?: FormatCode.EAN_13
     val valeur = CreationViewModel.normaliser(saisie, format)
     val erreur = if (valeur.isEmpty()) null else BarcodeRenderer.verifier(valeur, format)
@@ -137,7 +153,8 @@ private fun EtapeSaisie(brouillon: Brouillon, onValider: (String, FormatCode) ->
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        brouillon.alerte?.let {
+        enTete()
+        alerte?.let {
             Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(8.dp)) {
                 Text(it, Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onErrorContainer)
             }
@@ -170,7 +187,7 @@ private fun EtapeSaisie(brouillon: Brouillon, onValider: (String, FormatCode) ->
             onClick = { onValider(valeur, format) },
             enabled = valeur.isNotEmpty() && erreur == null,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Continuer") }
+        ) { Text(bouton) }
 
         Spacer(Modifier.padding(4.dp))
         HorizontalDivider()
@@ -234,7 +251,8 @@ private fun EtapeLogo(nom: String, vm: CreationViewModel) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        when (val e = etat) {
+        val e = etat
+        when (e) {
             EtatLogos.Recherche -> Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -247,11 +265,12 @@ private fun EtapeLogo(nom: String, vm: CreationViewModel) {
                 Text("Touchez le bon logo :", style = MaterialTheme.typography.titleMedium)
                 e.logos.forEach { logo -> CarteLogo(logo, onClick = { vm.choisirLogo(logo) }) }
                 Text(
-                    "Logos issus de Wikidata / Wikimedia Commons ou du site de l'enseigne.",
+                    "Logos issus de Wikidata, de Wikimedia Commons ou du site de l'enseigne.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
+        if (e !is EtatLogos.Recherche) AutresSourcesLogo(nom, onImage = vm::logoChoisi)
         OutlinedButton(onClick = vm::versCommentaire, modifier = Modifier.fillMaxWidth()) {
             Text("Passer, sans logo")
         }

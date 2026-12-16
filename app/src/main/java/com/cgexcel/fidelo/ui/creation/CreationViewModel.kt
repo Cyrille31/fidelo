@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -162,6 +162,16 @@ class CreationViewModel(private val depot: CarteRepository) : ViewModel() {
         viewModelScope.launch {
             val image = images.importer(uri) ?: return@launch
             remplacerRecto(images.enregistrer(image, "recto"))
+        }
+    }
+
+    /** Logo téléchargé (Google Images…) : posé sur une carte blanche, il devient le recto. */
+    fun logoChoisi(uri: Uri) {
+        viewModelScope.launch {
+            val logo = images.importer(uri) ?: return@launch
+            val carte = withContext(Dispatchers.Default) { carteAvecLogo(logo, RATIO_CARTE) }
+            remplacerRecto(images.enregistrer(carte, "recto"), estLogo = true)
+            aller(Etape.COMMENTAIRE)
         }
     }
 
