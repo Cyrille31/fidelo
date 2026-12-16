@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.4.1
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -60,6 +60,11 @@ class ImageStore(private val context: Context) {
     suspend fun nettoyer(referencees: Set<String>) = withContext(Dispatchers.IO) {
         dossier.listFiles()?.forEach { if ("$DOSSIER/${it.name}" !in referencees) it.delete() }
         cache.evictAll()
+    }
+
+    /** Oublie l'image mise en cache (elle a été modifiée par un autre éditeur). */
+    fun oublier(chemin: String) {
+        cache.snapshot().keys.filter { it.startsWith("$chemin@") }.forEach { cache.remove(it) }
     }
 
     fun fichier(chemin: String): File = File(context.filesDir, chemin)

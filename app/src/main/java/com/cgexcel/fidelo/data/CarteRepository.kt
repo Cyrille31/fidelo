@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.4.1
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -59,6 +59,14 @@ class CarteRepository(
     suspend fun ajouterAvecLieux(element: CarteEtLieux): Long = dao.ajouterAvecLieux(element.carte, element.lieux)
 
     suspend fun ajouterLieux(lieux: List<Lieu>) = lieuDao.insererTous(lieux)
+
+    suspend fun renommer(carte: Carte, nom: String) = dao.modifier(carte.copy(nom = nom.trim()))
+
+    /** Retire l'image du recto (la tuile reprend ses initiales sur fond coloré). */
+    suspend fun retirerRecto(carte: Carte) {
+        dao.modifier(carte.copy(cheminRecto = null))
+        images.supprimer(carte.cheminRecto)
+    }
 
     suspend fun ajouterLieu(lieu: Lieu): Long = lieuDao.inserer(lieu)
 
