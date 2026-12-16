@@ -37,7 +37,7 @@ comme Release `v<version>`, avec la liste des commits depuis la version
 précédente. Pour qu'une modification soit proposée aux téléphones, il faut donc
 augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
 
-## Ce que fait l'application (version 0.5.1)
+## Ce que fait l'application (version 0.5.2)
 
 - Grille des cartes, 2 ou 3 colonnes selon la largeur de l'écran, avec l'image
   du recto. À chaque ouverture, Fidélo relève une fois la position et classe :
@@ -69,6 +69,9 @@ augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
   4. **commentaire** facultatif.
 - Formats : EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, ITF, QR Code,
   Data Matrix, PDF417, Aztec.
+  Un UPC-A scanné est rangé en EAN-13 (le même code, précédé d'un 0), comme
+  il est imprimé en Europe. Le numéro affiché sous le code est découpé par
+  groupes de 3 chiffres pour se lire facilement.
 
 - **Recherche** par nom (loupe de l'écran principal), sans tenir compte des
   accents ni des majuscules.

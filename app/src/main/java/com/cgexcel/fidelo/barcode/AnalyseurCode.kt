@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.1
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.2
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -62,8 +62,14 @@ class AnalyseurCode(private val onLu: (String, FormatCode) -> Unit) : ImageAnaly
     private fun traiter(codes: List<Barcode>) {
         if (termine) return
         val code = codes.firstOrNull { it.rawValue != null && formatDe(it) != null } ?: return
-        val valeur = code.rawValue ?: return
-        val format = formatDe(code) ?: return
+        var valeur = code.rawValue ?: return
+        var format = formatDe(code) ?: return
+        // Un UPC-A est un EAN-13 commençant par 0, aux barres identiques : en
+        // Europe, le numéro est imprimé sur 13 chiffres. On le range donc ainsi.
+        if (format == FormatCode.UPC_A && valeur.length == 12) {
+            valeur = "0$valeur"
+            format = FormatCode.EAN_13
+        }
         val cle = "${format.name}|$valeur"
         if (cle == derniereLecture) {
             termine = true

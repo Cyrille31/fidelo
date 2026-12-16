@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.1
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.2
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -59,4 +59,14 @@ fun CodeBarres(valeur: String, format: FormatCode, modifier: Modifier = Modifier
             )
         }
     }
+}
+
+/**
+ * Numéro présenté pour être lu ou recopié à la main : un numéro tout en
+ * chiffres est découpé par groupes de 3 en partant de la droite
+ * (« 0491528982433 » → « 0 491 528 982 433 »). Les autres restent tels quels.
+ */
+fun numeroLisible(valeur: String): String {
+    if (valeur.length < 6 || !valeur.all { it in '0'..'9' }) return valeur
+    return valeur.reversed().chunked(3).joinToString(" ").reversed()
 }

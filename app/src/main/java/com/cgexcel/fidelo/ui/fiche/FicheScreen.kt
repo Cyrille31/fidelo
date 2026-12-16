@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.1
+ * Auteur : Cyrille Gindre — © 2026 — version 0.5.2
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -70,6 +70,7 @@ import com.cgexcel.fidelo.location.distanceMetres
 import com.cgexcel.fidelo.ui.BarreFidelo
 import com.cgexcel.fidelo.ui.AutresSourcesLogo
 import com.cgexcel.fidelo.ui.CarteLogo
+import com.cgexcel.fidelo.ui.numeroLisible
 import com.cgexcel.fidelo.ui.CodeBarres
 import com.cgexcel.fidelo.ui.DialogueTexte
 import com.cgexcel.fidelo.ui.EtatLogos
@@ -470,7 +471,7 @@ private fun ZoneCode(carte: Carte) {
         if (carte.valeurCode.isNotEmpty() && carte.valeurCode.length <= 40) {
             Spacer(Modifier.height(12.dp))
             Text(
-                carte.valeurCode,
+                numeroLisible(carte.valeurCode),
                 color = Color.Black,
                 fontFamily = FontFamily.Monospace,
                 style = MaterialTheme.typography.titleMedium,
