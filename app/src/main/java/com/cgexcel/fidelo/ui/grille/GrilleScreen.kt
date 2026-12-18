@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.6.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.7.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -250,7 +250,12 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit, onAPropos: () 
                             }
                         }
                         items(section.cartes, key = { it.id }) { carte ->
-                            TuileCarte(carte, section.distances[carte.id], onClick = { onOuvrir(carte.id) })
+                            TuileCarte(
+                                carte,
+                                section.distances[carte.id],
+                                magasin = carte.id in section.magasins,
+                                onClick = { onOuvrir(carte.id) },
+                            )
                         }
                     }
                 }
@@ -275,7 +280,7 @@ private fun filtrer(sections: List<Section>, recherche: String?): List<Section> 
 }
 
 @Composable
-private fun TuileCarte(carte: Carte, distance: Int?, onClick: () -> Unit) {
+private fun TuileCarte(carte: Carte, distance: Int?, magasin: Boolean, onClick: () -> Unit) {
     Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
         Box(
             Modifier
@@ -315,7 +320,8 @@ private fun TuileCarte(carte: Carte, distance: Int?, onClick: () -> Unit) {
         )
         if (distance != null) {
             Text(
-                "à $distance m",
+                // « magasin » : trouvé sur OpenStreetMap, sans lieu associé à la carte.
+                if (magasin) "magasin à $distance m" else "à $distance m",
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,

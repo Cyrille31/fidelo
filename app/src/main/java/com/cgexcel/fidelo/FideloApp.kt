@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.6.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.7.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -19,6 +19,9 @@ import com.cgexcel.fidelo.location.Localisateur
 import com.cgexcel.fidelo.reseau.MiseAJour
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import com.cgexcel.fidelo.reseau.MagasinsProches
+import com.cgexcel.fidelo.location.distanceMetres
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -54,12 +57,53 @@ class FideloApp : Application() {
     fun releverPosition() {
         if (!localisateur.autorise() || releve?.isActive == true) return
         _position.value = null
-        releve = portee.launch { _position.value = localisateur.relever() }
+        releve = portee.launch {
+            val p = localisateur.relever()
+            _position.value = p
+            p?.let(::chercherMagasins)
+        }
     }
 
     /** Une position obtenue ailleurs (fiche d'une carte) profite aussi à la grille. */
     fun positionConnue(position: Location) {
         _position.value = position
+        chercherMagasins(position)
+    }
+
+    private val _magasins = MutableStateFlow<Map<Long, Int>>(emptyMap())
+
+    /**
+     * Cartes dont l'enseigne a un magasin à moins d'un kilomètre (d'après
+     * OpenStreetMap), avec la distance du plus proche en mètres.
+     */
+    val magasins: StateFlow<Map<Long, Int>> = _magasins
+
+    private var derniereRecherche: Triple<Location, Long, Int>? = null
+    private var recherche: Job? = null
+
+    /**
+     * Interroge OpenStreetMap, au plus une fois toutes les 10 minutes tant
+     * qu'on ne s'est pas déplacé de plus de 300 m et que les enseignes n'ont
+     * pas changé. Sans connexion, les résultats précédents sont oubliés.
+     */
+    private fun chercherMagasins(position: Location) {
+        if (recherche?.isActive == true) return
+        recherche = portee.launch {
+            val cartes = depot.cartes.first()
+            val signature = cartes.map { it.nom }.sorted().hashCode()
+            derniereRecherche?.let { (lieu, quand, sig) ->
+                val immobile = distanceMetres(lieu.latitude, lieu.longitude, position.latitude, position.longitude) < 300
+                val recente = System.currentTimeMillis() - quand < 10 * 60_000
+                if (immobile && recente && sig == signature) return@launch
+            }
+            _magasins.value = try {
+                MagasinsProches.chercher(cartes, position.latitude, position.longitude).also {
+                    derniereRecherche = Triple(position, System.currentTimeMillis(), signature)
+                }
+            } catch (e: Exception) {
+                emptyMap()
+            }
+        }
     }
 
     private val preferences by lazy { getSharedPreferences("fidelo", Context.MODE_PRIVATE) }
