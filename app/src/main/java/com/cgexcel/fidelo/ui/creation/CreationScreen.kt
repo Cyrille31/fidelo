@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.3
+ * Auteur : Cyrille Gindre — © 2026 — version 0.6.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -14,6 +14,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,8 @@ import com.cgexcel.fidelo.barcode.FormatCode
 import com.cgexcel.fidelo.ui.BarreFidelo
 import com.cgexcel.fidelo.ui.AutresSourcesLogo
 import com.cgexcel.fidelo.ui.CarteLogo
+import com.cgexcel.fidelo.ui.couleurDe
+import com.cgexcel.fidelo.ui.initialesDe
 import com.cgexcel.fidelo.ui.EtatLogos
 import com.cgexcel.fidelo.ui.CodeBarres
 import com.cgexcel.fidelo.ui.ImageLocale
@@ -78,12 +81,12 @@ import com.cgexcel.fidelo.ui.fideloViewModel
  * Le bouton retour d'Android ramène à l'étape précédente.
  */
 @Composable
-fun CreationScreen(onQuitter: () -> Unit, onCree: (Long) -> Unit) {
+fun CreationScreen(onQuitter: () -> Unit, onCree: (Long, Boolean) -> Unit) {
     val vm = fideloViewModel { CreationViewModel(it.depot) }
     val etape by vm.etape.collectAsState()
     val brouillon by vm.brouillon.collectAsState()
     val idCree by vm.idCree.collectAsState()
-    LaunchedEffect(idCree) { idCree?.let(onCree) }
+    LaunchedEffect(idCree) { idCree?.let { onCree(it, vm.retoucherApres.value) } }
 
     val retour = { if (!vm.retour()) onQuitter() }
     BackHandler(onBack = retour)
@@ -125,7 +128,8 @@ fun CreationScreen(onQuitter: () -> Unit, onCree: (Long) -> Unit) {
                     bouton = "Enregistrer la carte",
                     boutonActif = true,
                     multiligne = true,
-                    onValider = vm::enregistrer,
+                    onValider = { vm.enregistrer() },
+                    enTete = { ApercuCarte(brouillon, vm) },
                 )
             }
         }
@@ -317,13 +321,16 @@ private fun EtapeTexte(
     boutonActif: Boolean,
     multiligne: Boolean,
     onValider: () -> Unit,
+    enTete: @Composable () -> Unit = {},
 ) {
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    // Le clavier ne s'ouvre d'office que pour le nom : au commentaire, il cacherait l'aperçu.
+    LaunchedEffect(Unit) { if (!multiligne) focus.requestFocus() }
     Column(
         Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        enTete()
         OutlinedTextField(
             value = valeur,
             onValueChange = onChange,
@@ -336,6 +343,46 @@ private fun EtapeTexte(
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
         )
         Button(onClick = onValider, enabled = boutonActif, modifier = Modifier.fillMaxWidth()) { Text(bouton) }
+    }
+}
+
+/**
+ * Aperçu de la future tuile, avant l'enregistrement : l'image telle qu'elle
+ * apparaîtra, avec de quoi la recadrer, la changer ou chercher un autre logo.
+ */
+@Composable
+private fun ApercuCarte(brouillon: Brouillon, vm: CreationViewModel) {
+    Text("Aperçu de la carte", style = MaterialTheme.typography.titleMedium)
+    Box(
+        Modifier.fillMaxWidth(0.7f).aspectRatio(RATIO_CARTE).clip(RoundedCornerShape(12.dp))
+            .background(couleurDe(brouillon.nom)),
+        contentAlignment = Alignment.Center,
+    ) {
+        val chemin = brouillon.cheminRecto
+        if (chemin != null) {
+            ImageLocale(chemin, 800, Modifier.fillMaxSize(), description = brouillon.nom)
+        } else {
+            Text(initialesDe(brouillon.nom), color = Color.White, style = MaterialTheme.typography.headlineMedium)
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (brouillon.cheminRecto != null) {
+            OutlinedButton(onClick = { vm.enregistrer(retoucher = true) }, modifier = Modifier.weight(1f)) {
+                Text("Recadrer…")
+            }
+        }
+        OutlinedButton(onClick = vm::changerImage, modifier = Modifier.weight(1f)) {
+            Text(if (brouillon.cheminRecto != null) "Changer d'image" else "Ajouter une image")
+        }
+    }
+    OutlinedButton(onClick = vm::versLogos, modifier = Modifier.fillMaxWidth()) {
+        Text("Chercher un logo sur Internet")
+    }
+    if (brouillon.cheminRecto != null) {
+        Text(
+            "« Recadrer… » enregistre la carte puis ouvre la retouche de l'image.",
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

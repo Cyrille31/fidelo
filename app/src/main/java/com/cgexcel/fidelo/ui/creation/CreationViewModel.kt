@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.3
+ * Auteur : Cyrille Gindre — © 2026 — version 0.6.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -205,17 +205,32 @@ class CreationViewModel(private val depot: CarteRepository) : ViewModel() {
             aller(Etape.COMMENTAIRE)
             return
         }
+        versLogos()
+    }
+
+    /** Étape du logo, avec la recherche (relancée seulement si le nom a changé). */
+    fun versLogos() {
         aller(Etape.LOGO)
-        val nom = b.nom.trim()
+        val nom = _brouillon.value.nom.trim()
         if (nom == nomCherche && _logos.value !is EtatLogos.Aucun) return
         nomCherche = nom
         _logos.value = EtatLogos.Recherche
         viewModelScope.launch { _logos.value = rechercherLogos(nom) }
     }
 
-    fun enregistrer() {
+    /** Depuis la validation : revenir au recto pour reprendre la photo ou choisir une autre image. */
+    fun changerImage() = aller(Etape.RECTO)
+
+    private val _retoucherApres = MutableStateFlow(false)
+
+    /** Vrai si l'utilisateur a demandé à recadrer l'image juste après l'enregistrement. */
+    val retoucherApres: StateFlow<Boolean> = _retoucherApres
+
+    /** Enregistre la carte ; avec [retoucher], l'écran de retouche s'ouvre ensuite. */
+    fun enregistrer(retoucher: Boolean = false) {
         if (enregistrementLance) return
         enregistrementLance = true
+        _retoucherApres.value = retoucher
         val b = _brouillon.value
         viewModelScope.launch {
             _idCree.value = depot.ajouter(

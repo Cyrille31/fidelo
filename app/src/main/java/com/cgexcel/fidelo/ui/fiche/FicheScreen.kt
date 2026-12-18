@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.3
+ * Auteur : Cyrille Gindre — © 2026 — version 0.6.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -107,6 +107,8 @@ fun FicheScreen(id: Long, onRetour: () -> Unit, onRetoucher: (Long) -> Unit, onM
     var editionCommentaire by remember { mutableStateOf(false) }
     var confirmerEffacement by remember { mutableStateOf(false) }
     var lieuARenommer by remember { mutableStateOf<Lieu?>(null) }
+    // Un lieu vient d'être associé : on propose aussitôt de le nommer (localité pré-remplie).
+    LaunchedEffect(Unit) { vm.lieuANommer.collect { lieuARenommer = it } }
     var lieuASupprimer by remember { mutableStateOf<Lieu?>(null) }
 
     // Demande d'accès à la position, si elle n'a pas encore été accordée.
@@ -119,6 +121,7 @@ fun FicheScreen(id: Long, onRetour: () -> Unit, onRetoucher: (Long) -> Unit, onM
     }
 
     LuminositeMaximale()
+    RotationBloquee()
 
     Scaffold(
         topBar = {

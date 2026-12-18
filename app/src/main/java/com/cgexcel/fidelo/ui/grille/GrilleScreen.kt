@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.3
+ * Auteur : Cyrille Gindre — © 2026 — version 0.6.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -30,6 +30,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.runtime.setValue
 import com.cgexcel.fidelo.backup.Sauvegarde
 import android.Manifest
@@ -39,7 +44,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -95,6 +99,8 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit, onAPropos: () 
     val bandeau = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { bandeau.showSnackbar(it) } }
     var menu by remember { mutableStateOf(false) }
+    var colonnes by remember { mutableIntStateOf(app.colonnes) }
+    val paysage = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     // Recherche par nom : null quand le champ de recherche est fermé.
     var recherche by rememberSaveable { mutableStateOf<String?>(null) }
@@ -156,6 +162,22 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit, onAPropos: () 
                                     app.miseAJour.verifier(manuelle = true)
                                 },
                             )
+                            HorizontalDivider()
+                            // Nombre de colonnes en portrait ; une de plus en paysage.
+                            (2..4).forEach { n ->
+                                DropdownMenuItem(
+                                    text = { Text("$n colonnes" + if (paysage) " (${n + 1} en paysage)" else "") },
+                                    leadingIcon = {
+                                        if (n == colonnes) Icon(Icons.Filled.Check, contentDescription = "Choix actuel")
+                                    },
+                                    onClick = {
+                                        menu = false
+                                        colonnes = n
+                                        app.colonnes = n
+                                    },
+                                )
+                            }
+                            HorizontalDivider()
                             DropdownMenuItem(
                                 text = { Text("À propos") },
                                 onClick = {
@@ -207,11 +229,9 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit, onAPropos: () 
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
-            else -> BoxWithConstraints(Modifier.padding(marges).fillMaxSize()) {
-                // 2 colonnes sur un téléphone en portrait, 3 au-delà.
-                val colonnes = if (maxWidth < 600.dp) 2 else 3
+            else -> Box(Modifier.padding(marges).fillMaxSize()) {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(colonnes),
+                    columns = GridCells.Fixed(if (paysage) colonnes + 1 else colonnes),
                     contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 88.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),

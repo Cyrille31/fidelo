@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.3
+ * Auteur : Cyrille Gindre — © 2026 — version 0.6.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -68,4 +68,9 @@ class FideloApp : Application() {
     var localisationDemandee: Boolean
         get() = preferences.getBoolean("localisation_demandee", false)
         set(valeur) = preferences.edit().putBoolean("localisation_demandee", valeur).apply()
+
+    /** Nombre de colonnes de la grille en portrait (2, 3 ou 4) ; une de plus en paysage. */
+    var colonnes: Int
+        get() = preferences.getInt("colonnes", 2).coerceIn(2, 4)
+        set(valeur) = preferences.edit().putInt("colonnes", valeur.coerceIn(2, 4)).apply()
 }

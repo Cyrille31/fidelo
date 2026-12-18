@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.3
+ * Auteur : Cyrille Gindre — © 2026 — version 0.6.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -75,9 +75,11 @@ fun FideloNavigation() {
         composable("nouvelle") { entree ->
             CreationScreen(
                 onQuitter = { if (entree.actif()) nav.popBackStack() },
-                onCree = { id ->
-                    // On remplace l'écran de création par la fiche de la carte créée.
+                onCree = { id, retoucher ->
+                    // On remplace l'écran de création par la fiche de la carte créée,
+                    // et l'on ouvre la retouche par-dessus si elle a été demandée.
                     nav.navigate("fiche/$id") { popUpTo("grille") }
+                    if (retoucher) nav.navigate("retouche/$id")
                 },
             )
         }

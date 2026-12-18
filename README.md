@@ -37,10 +37,10 @@ comme Release `v<version>`, avec la liste des commits depuis la version
 précédente. Pour qu'une modification soit proposée aux téléphones, il faut donc
 augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
 
-## Ce que fait l'application (version 0.5.3)
+## Ce que fait l'application (version 0.6.0)
 
-- Grille des cartes, 2 ou 3 colonnes selon la largeur de l'écran, avec l'image
-  du recto. À chaque ouverture, Fidélo relève une fois la position et classe :
+- Grille des cartes avec l'image du recto, sur 2, 3 ou 4 colonnes au choix
+  (menu ⋮), une de plus en paysage. À chaque ouverture, Fidélo relève une fois la position et classe :
   1. **à proximité** : les cartes dont un lieu associé contient la position
      (plusieurs dans une galerie marchande), de la plus proche à la plus
      lointaine ;
@@ -48,10 +48,12 @@ augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
   3. toutes les autres, par **ordre alphabétique**.
   Sans position (refusée ou indisponible), on passe directement aux favoris.
 - Fiche d'une carte : le code-barres est **régénéré** (jamais une photo), en
-  noir sur blanc pur, luminosité au maximum pendant l'affichage. Dessous : le
+  noir sur blanc pur, luminosité au maximum et rotation de l'écran bloquée
+  pendant l'affichage. Dessous : le
   commentaire (à afficher, modifier, supprimer), le bouton favori, et
   **« Associer ce lieu »**, qui enregistre la position courante (rayon 150 m)
-  et prévient si un lieu très proche existe déjà. Les lieux associés sont
+  et prévient si un lieu très proche existe déjà ; son nom est aussitôt
+  proposé, pré-rempli avec la localité (ville, village). Les lieux associés sont
   listés, nommables et supprimables. Le menu ⋮ permet de chercher le logo de
   l'enseigne après coup.
 - Création d'une carte en quatre temps :
@@ -66,7 +68,9 @@ augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
      Commons, jusqu'à huit propositions) ; si aucun ne convient, « Chercher sur
      Google Images » ouvre le navigateur : appui long sur le logo, « Télécharger
      l'image », puis « Choisir l'image téléchargée » dans Fidélo ;
-  4. **commentaire** facultatif.
+  4. **commentaire** facultatif, sous un **aperçu de la carte** : « Recadrer… »
+     (enregistre puis ouvre la retouche), « Changer d'image » ou « Chercher un
+     logo sur Internet ».
 - Formats : EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, ITF, QR Code,
   Data Matrix, PDF417, Aztec.
   Un UPC-A scanné est rangé en EAN-13 (le même code, précédé d'un 0), comme
@@ -122,7 +126,9 @@ téléphone. La caméra n'est demandée qu'au moment du scan.
 La position n'est demandée que « pendant l'utilisation de l'application » :
 un seul relevé à l'ouverture, et un autre quand vous associez un lieu. Aucun
 suivi en arrière-plan, aucun service, aucune notification. La position n'est
-envoyée nulle part.
+envoyée qu'à un seul moment : quand vous associez un lieu, ses coordonnées
+sont transmises au service de géocodage du téléphone (celui de Google sur la
+plupart des appareils) pour retrouver le nom de la localité.
 
 ## Organisation du code
 

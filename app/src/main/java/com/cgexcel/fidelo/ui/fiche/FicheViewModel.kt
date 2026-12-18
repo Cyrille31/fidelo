@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.3
+ * Auteur : Cyrille Gindre — © 2026 — version 0.6.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -18,6 +18,7 @@ import com.cgexcel.fidelo.data.Carte
 import com.cgexcel.fidelo.data.Lieu
 import com.cgexcel.fidelo.data.carteAvecLogo
 import com.cgexcel.fidelo.location.distanceMetres
+import com.cgexcel.fidelo.location.localite
 import com.cgexcel.fidelo.reseau.Logo
 import com.cgexcel.fidelo.ui.EtatLogos
 import com.cgexcel.fidelo.ui.RATIO_CARTE
@@ -62,6 +63,11 @@ class FicheViewModel(private val app: FideloApp, private val id: Long) : ViewMod
     /** Recherche de logo en cours d'affichage (null : fenêtre fermée). */
     private val _logos = MutableStateFlow<EtatLogos?>(null)
     val logos: StateFlow<EtatLogos?> = _logos
+
+    private val _lieuANommer = MutableSharedFlow<Lieu>(extraBufferCapacity = 1)
+
+    /** Lieu tout juste associé, dont l'écran propose de préciser le nom. */
+    val lieuANommer: SharedFlow<Lieu> = _lieuANommer
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
 
@@ -123,9 +129,16 @@ class FicheViewModel(private val app: FideloApp, private val id: Long) : ViewMod
         _etatLieu.value = EtatLieu.Repos
     }
 
+    /**
+     * Enregistre le lieu, nommé d'après la localité quand elle est connue,
+     * puis propose de préciser ce nom (« Carrefour Labège »…).
+     */
     private suspend fun enregistrerLieu(position: Location) {
-        depot.ajouterLieu(Lieu(carteId = id, latitude = position.latitude, longitude = position.longitude))
+        val nom = localite(app, position.latitude, position.longitude)
+        val lieu = Lieu(carteId = id, latitude = position.latitude, longitude = position.longitude, libelle = nom)
+        val idLieu = depot.ajouterLieu(lieu)
         _messages.emit("Lieu associé (précision ± ${position.accuracy.roundToInt()} m).")
+        _lieuANommer.emit(lieu.copy(id = idLieu))
     }
 
     fun renommerLieu(lieu: Lieu, libelle: String) {

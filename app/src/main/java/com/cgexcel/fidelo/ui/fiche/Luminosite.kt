@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.5.3
+ * Auteur : Cyrille Gindre — © 2026 — version 0.6.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -10,6 +10,7 @@
 package com.cgexcel.fidelo.ui.fiche
 
 import android.app.Activity
+import android.content.pm.ActivityInfo
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
@@ -42,6 +43,20 @@ fun LuminositeMaximale() {
                 it.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }
+    }
+}
+
+/**
+ * Tant que l'écran qui appelle cette fonction est affiché, le téléphone ne
+ * pivote plus : l'orientation du moment est conservée, pour que le code ne
+ * bouge pas pendant que la caisse le lit.
+ */
+@Composable
+fun RotationBloquee() {
+    val activite = LocalContext.current.trouverActivite()
+    DisposableEffect(activite) {
+        activite?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        onDispose { activite?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
     }
 }
 
