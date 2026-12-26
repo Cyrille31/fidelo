@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.8.1
+ * Auteur : Cyrille Gindre — © 2026 — version 0.8.2
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -41,6 +41,7 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -97,6 +98,8 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit, onAPropos: () 
     val app = fideloApp()
 
     val bandeau = remember { SnackbarHostState() }
+    // Message des magasins proches, affiché en haut de la grille.
+    val annonce = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { bandeau.showSnackbar(it) } }
     // Message bref quand des magasins de vos enseignes sont trouvés près d'ici (une fois par découverte).
     LaunchedEffect(Unit) {
@@ -104,7 +107,7 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit, onAPropos: () 
             if (trouves.isEmpty() || trouves.keys == app.magasinsAnnonces) return@collect
             app.magasinsAnnonces = trouves.keys
             val noms = trouves.values.map { it.first().nom }.distinct()
-            bandeau.showSnackbar(
+            annonce.showSnackbar(
                 if (noms.size == 1) "Magasin proche : ${noms[0]}" else "Magasins proches : ${noms.take(3).joinToString(", ")}" +
                     if (noms.size > 3) "…" else "",
             )
@@ -261,16 +264,19 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit, onAPropos: () 
                                 )
                             }
                         }
-                        items(section.cartes, key = { it.id }) { carte ->
+                        // Une même carte peut figurer dans deux groupes : la clé inclut le groupe.
+                        items(section.cartes, key = { "${section.titre}-${it.id}" }) { carte ->
                             TuileCarte(
                                 carte,
                                 section.distances[carte.id],
                                 magasin = carte.id in section.magasins,
+                                encadree = carte.id in section.encadrees,
                                 onClick = { onOuvrir(carte.id) },
                             )
                         }
                     }
                 }
+                SnackbarHost(annonce, Modifier.align(Alignment.TopCenter))
             }
         }
     }
@@ -292,8 +298,15 @@ private fun filtrer(sections: List<Section>, recherche: String?): List<Section> 
 }
 
 @Composable
-private fun TuileCarte(carte: Carte, distance: Int?, magasin: Boolean, onClick: () -> Unit) {
-    Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)) {
+private fun TuileCarte(carte: Carte, distance: Int?, magasin: Boolean, encadree: Boolean, onClick: () -> Unit) {
+    val forme = RoundedCornerShape(12.dp)
+    Column(
+        Modifier
+            .clip(forme)
+            // Encadrée : un magasin de l'enseigne est proche (rappel dans les groupes du bas).
+            .then(if (encadree) Modifier.border(2.dp, RougeFidelo, forme).padding(4.dp) else Modifier)
+            .clickable(onClick = onClick),
+    ) {
         Box(
             Modifier
                 .fillMaxWidth()
