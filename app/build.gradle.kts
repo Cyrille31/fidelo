@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.8.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.8.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -25,8 +25,15 @@ android {
         minSdk = 26
         targetSdk = 36
         // Numéro de version : le seul endroit où il est défini.
-        versionCode = 13
-        versionName = "0.8.0"
+        versionCode = 14
+        versionName = "0.8.1"
+
+        // Le décodeur de ML Kit est une bibliothèque native, fournie pour quatre
+        // familles de processeurs. Les téléphones n'utilisent que les deux ARM ;
+        // les deux x86 (émulateurs, rares tablettes) doublaient presque l'APK.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     // Clé de signature fixe, versionnée dans le dépôt : chaque nouvel APK
@@ -44,6 +51,11 @@ android {
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("debug")
+            // R8 retire le code inutilisé des bibliothèques (Compose, CameraX…) et
+            // les ressources qui ne servent pas : l'APK passe d'environ 35 à 10 Mo.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         release {
             isMinifyEnabled = false

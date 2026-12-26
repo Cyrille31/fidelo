@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.8.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.8.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -98,6 +98,18 @@ fun GrilleScreen(onOuvrir: (Long) -> Unit, onAjouter: () -> Unit, onAPropos: () 
 
     val bandeau = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { bandeau.showSnackbar(it) } }
+    // Message bref quand des magasins de vos enseignes sont trouvés près d'ici (une fois par découverte).
+    LaunchedEffect(Unit) {
+        app.magasins.collect { trouves ->
+            if (trouves.isEmpty() || trouves.keys == app.magasinsAnnonces) return@collect
+            app.magasinsAnnonces = trouves.keys
+            val noms = trouves.values.map { it.first().nom }.distinct()
+            bandeau.showSnackbar(
+                if (noms.size == 1) "Magasin proche : ${noms[0]}" else "Magasins proches : ${noms.take(3).joinToString(", ")}" +
+                    if (noms.size > 3) "…" else "",
+            )
+        }
+    }
     var menu by remember { mutableStateOf(false) }
     var colonnes by remember { mutableIntStateOf(app.colonnes) }
     val paysage = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE

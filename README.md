@@ -37,17 +37,19 @@ comme Release `v<version>`, avec la liste des commits depuis la version
 précédente. Pour qu'une modification soit proposée aux téléphones, il faut donc
 augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
 
-## Ce que fait l'application (version 0.8.0)
+## Ce que fait l'application (version 0.8.1)
 
 - Grille des cartes avec l'image du recto, sur 2, 3 ou 4 colonnes au choix
   (menu ⋮), une de plus en paysage. À chaque ouverture, Fidélo relève une fois la position et classe :
   1. **à proximité** : les cartes dont un lieu associé contient la position
-     (plusieurs dans une galerie marchande), puis celles dont un **magasin de
-     l'enseigne** est à moins d'un kilomètre d'après OpenStreetMap, même sans
-     lieu associé (« magasin à 450 m »), de la plus proche à la plus lointaine ;
+     (plusieurs dans une galerie marchande), de la plus proche à la plus
+     lointaine ;
   2. **favoris** ;
   3. toutes les autres, par **ordre alphabétique**.
   Sans position (refusée ou indisponible), on passe directement aux favoris.
+  Quand un **magasin de l'enseigne** est à moins d'un kilomètre d'après
+  OpenStreetMap, la carte reste à sa place avec « magasin à 450 m », et un
+  bref message en bas de l'écran le signale.
 - Fiche d'une carte : le code-barres est **régénéré** (jamais une photo), en
   noir sur blanc pur, luminosité au maximum et rotation de l'écran bloquée
   pendant l'affichage. Dessous : le
