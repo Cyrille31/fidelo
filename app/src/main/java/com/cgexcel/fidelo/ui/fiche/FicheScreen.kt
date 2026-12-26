@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.7.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.8.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -10,6 +10,11 @@
 package com.cgexcel.fidelo.ui.fiche
 
 import android.Manifest
+import android.widget.Toast
+import android.net.Uri
+import android.content.Intent
+import android.content.Context
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -34,6 +39,10 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.ui.platform.LocalContext
+import com.cgexcel.fidelo.reseau.Magasin
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -90,10 +99,12 @@ import kotlin.math.roundToInt
 fun FicheScreen(id: Long, onRetour: () -> Unit, onRetoucher: (Long) -> Unit, onModifierCode: (Long) -> Unit) {
     val vm = fideloViewModel { FicheViewModel(it, id) }
     val app = fideloApp()
+    val context = LocalContext.current
     val carte by vm.carte.collectAsState()
     val lieux by vm.lieux.collectAsState()
     val etatLieu by vm.etatLieu.collectAsState()
     val logos by vm.logos.collectAsState()
+    val magasins by vm.magasins.collectAsState()
     val ici by app.position.collectAsState()
 
     val bandeau = remember { SnackbarHostState() }
@@ -250,6 +261,29 @@ fun FicheScreen(id: Long, onRetour: () -> Unit, onRetoucher: (Long) -> Unit, onM
                         Spacer(Modifier.width(8.dp))
                         Text("Associer ce lieu")
                     }
+                }
+
+                // Magasins trouvés près d'ici, sauf ceux déjà associés (un lieu à moins de 100 m).
+                val nouveaux = magasins.filter { m ->
+                    lieux.none { distanceMetres(it.latitude, it.longitude, m.latitude, m.longitude) < 100 }
+                }
+                if (nouveaux.isNotEmpty()) {
+                    Text(
+                        "Magasins proches",
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    nouveaux.forEach { m ->
+                        LigneMagasin(
+                            magasin = m,
+                            onCarte = { ouvrirCarte(context, m) },
+                            onAssocier = { vm.associerMagasin(m) },
+                        )
+                    }
+                    Text(
+                        "D'après OpenStreetMap. Touchez un magasin pour l'ouvrir dans votre application de cartes.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
 
                 if (lieux.isNotEmpty()) {
@@ -430,6 +464,35 @@ private fun LigneLieu(lieu: Lieu, rang: Int, distance: Int?, onRenommer: () -> U
     }
 }
 
+/** Un magasin trouvé sur OpenStreetMap : nom, adresse, distance ; « + » pour l'associer. */
+@Composable
+private fun LigneMagasin(magasin: Magasin, onCarte: () -> Unit, onAssocier: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.ShoppingCart, contentDescription = null, tint = RougeFidelo)
+        Column(Modifier.weight(1f).clickable(onClick = onCarte).padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Text(magasin.nom)
+            Text(
+                (magasin.adresse ?: "Adresse inconnue") + " · à ${magasin.distance} m",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        IconButton(onClick = onAssocier) {
+            Icon(Icons.Filled.Add, contentDescription = "Associer ce magasin à la carte")
+        }
+    }
+}
+
+/** Ouvre l'application de cartes du téléphone (Google Maps, Waze…) sur le magasin. */
+private fun ouvrirCarte(context: Context, m: Magasin) {
+    val nom = Uri.encode(m.nom)
+    val adresse = Uri.parse("geo:${m.latitude},${m.longitude}?q=${m.latitude},${m.longitude}($nom)")
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, adresse))
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(context, "Aucune application de cartes n'est installée.", Toast.LENGTH_SHORT).show()
+    }
+}
+
 @Composable
 private fun Confirmation(titre: String, texte: String, bouton: String, onOui: () -> Unit, onNon: () -> Unit) {
     AlertDialog(
@@ -480,6 +543,20 @@ private fun ZoneCode(carte: Carte) {
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )
+        } else if (carte.valeurCode.length > 40) {
+            // Contenu long (QR Code…) : affiché sur demande, pour le comparer à la carte.
+            var visible by remember { mutableStateOf(false) }
+            TextButton(onClick = { visible = !visible }) {
+                Text(if (visible) "Masquer le contenu" else "Afficher le contenu (${carte.valeurCode.length} caractères)")
+            }
+            if (visible) {
+                Text(
+                    carte.valeurCode,
+                    color = Color.Black,
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
     }
 }

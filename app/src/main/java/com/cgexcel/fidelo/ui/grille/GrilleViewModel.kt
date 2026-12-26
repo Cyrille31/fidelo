@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.7.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.8.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -48,7 +48,7 @@ class GrilleViewModel(private val app: FideloApp) : ViewModel() {
 
     val sections: StateFlow<List<Section>?> =
         combine(app.depot.cartes, app.depot.lieux, app.position, app.magasins) { cartes, lieux, position, magasins ->
-            TriCartes.trier(cartes, lieux, position, magasins)
+            TriCartes.trier(cartes, lieux, position, magasins.mapValues { it.value.first().distance })
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _sauvegarde = MutableStateFlow<EtatSauvegarde>(EtatSauvegarde.Repos)

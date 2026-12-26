@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.7.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.8.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -12,6 +12,7 @@ package com.cgexcel.fidelo.barcode
 import android.graphics.Bitmap
 import android.graphics.Color
 import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.google.zxing.MultiFormatWriter
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.datamatrix.encoder.SymbolShapeHint
@@ -69,6 +70,11 @@ object BarcodeRenderer {
             if (!Charsets.ISO_8859_1.newEncoder().canEncode(valeur)) {
                 indications[EncodeHintType.CHARACTER_SET] = "UTF-8"
             }
+        }
+        if (format == FormatCode.QR_CODE) {
+            // Niveau de correction M (15 %) : plus tolérant aux reflets d'un écran que
+            // le niveau L par défaut. Le dessin change, pas le contenu.
+            indications[EncodeHintType.ERROR_CORRECTION] = ErrorCorrectionLevel.M
         }
         if (format == FormatCode.DATA_MATRIX) {
             indications[EncodeHintType.DATA_MATRIX_SHAPE] = SymbolShapeHint.FORCE_SQUARE

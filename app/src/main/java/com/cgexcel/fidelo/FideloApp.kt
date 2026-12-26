@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.7.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.8.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -19,6 +19,7 @@ import com.cgexcel.fidelo.location.Localisateur
 import com.cgexcel.fidelo.reseau.MiseAJour
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import com.cgexcel.fidelo.reseau.Magasin
 import com.cgexcel.fidelo.reseau.MagasinsProches
 import com.cgexcel.fidelo.location.distanceMetres
 import kotlinx.coroutines.flow.first
@@ -70,13 +71,13 @@ class FideloApp : Application() {
         chercherMagasins(position)
     }
 
-    private val _magasins = MutableStateFlow<Map<Long, Int>>(emptyMap())
+    private val _magasins = MutableStateFlow<Map<Long, List<Magasin>>>(emptyMap())
 
     /**
-     * Cartes dont l'enseigne a un magasin à moins d'un kilomètre (d'après
-     * OpenStreetMap), avec la distance du plus proche en mètres.
+     * Pour chaque carte dont l'enseigne a des magasins à moins d'un kilomètre
+     * (d'après OpenStreetMap), ces magasins, du plus proche au plus lointain.
      */
-    val magasins: StateFlow<Map<Long, Int>> = _magasins
+    val magasins: StateFlow<Map<Long, List<Magasin>>> = _magasins
 
     private var derniereRecherche: Triple<Location, Long, Int>? = null
     private var recherche: Job? = null

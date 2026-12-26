@@ -37,7 +37,7 @@ comme Release `v<version>`, avec la liste des commits depuis la version
 précédente. Pour qu'une modification soit proposée aux téléphones, il faut donc
 augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
 
-## Ce que fait l'application (version 0.7.0)
+## Ce que fait l'application (version 0.8.0)
 
 - Grille des cartes avec l'image du recto, sur 2, 3 ou 4 colonnes au choix
   (menu ⋮), une de plus en paysage. À chaque ouverture, Fidélo relève une fois la position et classe :
@@ -55,7 +55,11 @@ augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
   **« Associer ce lieu »**, qui enregistre la position courante (rayon 150 m)
   et prévient si un lieu très proche existe déjà ; son nom est aussitôt
   proposé, pré-rempli avec la localité (ville, village). Les lieux associés sont
-  listés, nommables et supprimables. Le menu ⋮ permet de chercher le logo de
+  listés, nommables et supprimables. Au-dessus, **« Magasins proches »** liste
+  les magasins de l'enseigne trouvés autour de vous (OpenStreetMap) avec leur
+  adresse et leur distance : toucher l'un d'eux l'ouvre dans l'application de
+  cartes, « + » l'enregistre comme lieu associé. Un code au contenu long
+  (QR Code…) peut afficher ce contenu pour le comparer à la carte. Le menu ⋮ permet de chercher le logo de
   l'enseigne après coup.
 - Création d'une carte en quatre temps :
   1. **code-barres** : scan par la caméra, depuis la carte ou depuis l'écran

@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.7.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.8.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -20,6 +20,19 @@ import java.net.URLEncoder
 import java.text.Normalizer
 
 /**
+ * Un magasin trouvé sur OpenStreetMap pour la carte [carteId].
+ * @property adresse adresse postale si OpenStreetMap la connaît (sinon null)
+ */
+data class Magasin(
+    val carteId: Long,
+    val nom: String,
+    val latitude: Double,
+    val longitude: Double,
+    val distance: Int,
+    val adresse: String?,
+)
+
+/**
  * Cherche, autour d'une position, les magasins des enseignes dont on a une
  * carte, dans OpenStreetMap (la carte libre et collaborative du monde), via
  * le service public Overpass.
@@ -29,17 +42,17 @@ import java.text.Normalizer
  */
 object MagasinsProches {
 
-    private const val AGENT = "Fidelo/0.7.0 (application Android personnelle de cartes de fidelite)"
+    private const val AGENT = "Fidelo/0.8.0 (application Android personnelle de cartes de fidelite)"
     private const val API = "https://overpass-api.de/api/interpreter"
 
     /** Rayon de recherche, en mètres. */
     const val RAYON = 1000
 
     /**
-     * Pour chaque carte dont l'enseigne a un magasin à moins de [RAYON] mètres,
-     * la distance du plus proche, en mètres. Lève une exception sans connexion.
+     * Pour chaque carte dont l'enseigne a des magasins à moins de [RAYON] mètres,
+     * ces magasins, du plus proche au plus lointain. Lève une exception sans connexion.
      */
-    suspend fun chercher(cartes: List<Carte>, latitude: Double, longitude: Double): Map<Long, Int> =
+    suspend fun chercher(cartes: List<Carte>, latitude: Double, longitude: Double): Map<Long, List<Magasin>> =
         withContext(Dispatchers.IO) {
             // Une enseigne par nom simplifié ; les noms trop courts trouveraient n'importe quoi.
             val enseignes = cartes.map { it to simplifier(it.nom) }.filter { it.second.length >= 3 }
@@ -61,7 +74,7 @@ object MagasinsProches {
             """.trimIndent()
 
             val elements = envoyer(requete).optJSONArray("elements") ?: return@withContext emptyMap()
-            val resultat = mutableMapOf<Long, Int>()
+            val resultat = mutableMapOf<Long, MutableList<Magasin>>()
             for (i in 0 until elements.length()) {
                 val e = elements.getJSONObject(i)
                 val centre = e.optJSONObject("center")
@@ -72,12 +85,24 @@ object MagasinsProches {
                 val noms = listOf("name", "brand").mapNotNull { etiquettes.optString(it).takeIf(String::isNotEmpty) }
                     .map(::simplifier)
                 val d = distanceMetres(latitude, longitude, la, lo).toInt()
+                val nom = etiquettes.optString("name").ifEmpty { etiquettes.optString("brand") }
                 for ((carte, cle) in enseignes) {
-                    if (noms.any { cle in it }) resultat[carte.id] = minOf(d, resultat[carte.id] ?: d)
+                    if (noms.any { cle in it }) {
+                        resultat.getOrPut(carte.id) { mutableListOf() } +=
+                            Magasin(carte.id, nom.ifEmpty { carte.nom }, la, lo, d, adresse(etiquettes))
+                    }
                 }
             }
-            resultat
+            resultat.mapValues { (_, liste) -> liste.sortedBy { it.distance } }
         }
+
+    /** « 12 rue des Lilas, 31670 Labège » d'après les étiquettes addr:* d'OpenStreetMap. */
+    private fun adresse(e: JSONObject): String? {
+        fun t(cle: String) = e.optString(cle).trim().takeIf { it.isNotEmpty() }
+        val rue = listOfNotNull(t("addr:housenumber"), t("addr:street")).joinToString(" ").ifEmpty { null }
+        val ville = listOfNotNull(t("addr:postcode"), t("addr:city")).joinToString(" ").ifEmpty { null }
+        return listOfNotNull(rue, ville).joinToString(", ").ifEmpty { null }
+    }
 
     /** Minuscules, sans accents, sans espaces ni ponctuation : « Leroy-Merlin » → « leroymerlin ». */
     fun simplifier(texte: String): String =

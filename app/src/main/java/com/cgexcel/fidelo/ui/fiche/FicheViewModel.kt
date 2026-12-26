@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.7.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.8.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -24,6 +24,12 @@ import com.cgexcel.fidelo.ui.EtatLogos
 import com.cgexcel.fidelo.ui.RATIO_CARTE
 import com.cgexcel.fidelo.ui.rechercherLogos
 import kotlinx.coroutines.Dispatchers
+import com.cgexcel.fidelo.reseau.Magasin
+import com.cgexcel.fidelo.location.adresseDe
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -63,6 +69,34 @@ class FicheViewModel(private val app: FideloApp, private val id: Long) : ViewMod
     /** Recherche de logo en cours d'affichage (null : fenêtre fermée). */
     private val _logos = MutableStateFlow<EtatLogos?>(null)
     val logos: StateFlow<EtatLogos?> = _logos
+
+    private val _magasins = MutableStateFlow<List<Magasin>>(emptyList())
+
+    /**
+     * Magasins de l'enseigne trouvés près d'ici (OpenStreetMap), au plus cinq.
+     * Ceux dont OpenStreetMap ignore l'adresse la reçoivent du géocodage du téléphone.
+     */
+    val magasins: StateFlow<List<Magasin>> = _magasins
+
+    init {
+        viewModelScope.launch {
+            app.magasins.map { it[id].orEmpty().take(5) }.distinctUntilChanged().collectLatest { liste ->
+                _magasins.value = liste
+                for (m in liste.filter { it.adresse == null }) {
+                    val adresse = adresseDe(app, m.latitude, m.longitude) ?: continue
+                    _magasins.update { l -> l.map { if (it == m) it.copy(adresse = adresse) else it } }
+                }
+            }
+        }
+    }
+
+    /** Enregistre un magasin trouvé comme lieu de la carte, sous son nom. */
+    fun associerMagasin(m: Magasin) {
+        viewModelScope.launch {
+            depot.ajouterLieu(Lieu(carteId = id, latitude = m.latitude, longitude = m.longitude, libelle = m.nom))
+            _messages.emit("« ${m.nom} » ajouté aux lieux associés.")
+        }
+    }
 
     private val _lieuANommer = MutableSharedFlow<Lieu>(extraBufferCapacity = 1)
 

@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.7.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.8.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -28,7 +28,14 @@ import kotlin.coroutines.resume
  * appareils) reçoit les coordonnées et renvoie l'adresse. Sans connexion, ou
  * sur un téléphone sans ce service, la fonction renvoie simplement null.
  */
-suspend fun localite(context: Context, latitude: Double, longitude: Double): String? {
+suspend fun localite(context: Context, latitude: Double, longitude: Double): String? =
+    geocoder(context, latitude, longitude)?.let { it.locality ?: it.subAdminArea }
+
+/** Adresse postale d'une position (« 12 rue des Lilas, 31670 Labège, France »), ou null. */
+suspend fun adresseDe(context: Context, latitude: Double, longitude: Double): String? =
+    geocoder(context, latitude, longitude)?.getAddressLine(0)
+
+private suspend fun geocoder(context: Context, latitude: Double, longitude: Double): Address? {
     if (!Geocoder.isPresent()) return null
     val geocodeur = Geocoder(context, Locale.FRANCE)
     val adresse: Address? = withTimeoutOrNull(8_000) {
@@ -58,5 +65,5 @@ suspend fun localite(context: Context, latitude: Double, longitude: Double): Str
             }
         }
     }
-    return adresse?.let { it.locality ?: it.subAdminArea }
+    return adresse
 }
