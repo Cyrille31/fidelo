@@ -37,7 +37,7 @@ comme Release `v<version>`, avec la liste des commits depuis la version
 précédente. Pour qu'une modification soit proposée aux téléphones, il faut donc
 augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
 
-## Ce que fait l'application (version 0.9.0)
+## Ce que fait l'application (version 0.9.1)
 
 - Grille des cartes avec l'image du recto, sur 2, 3 ou 4 colonnes au choix
   (menu ⋮), une de plus en paysage. À chaque ouverture, Fidélo relève une fois la position et classe :
@@ -67,7 +67,7 @@ augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
 - Création d'une carte en quatre temps :
   1. **code-barres** : scan par la caméra, depuis la carte ou depuis l'écran
      d'un autre téléphone, ou lecture dans une **image** (bouton « Image… » :
-     galerie, Google Photos, capture d'écran). Le code lu est régénéré puis relu pour s'assurer
+     au choix Google Photos, Galerie… ). Le code lu est régénéré puis relu pour s'assurer
      qu'il est identique ; à défaut, saisie manuelle du numéro et du format, et
      en dernier recours photo du code (qualité moindre, signalée) ;
   2. **recto** : photo cadrée de la carte, ou image choisie dans la galerie

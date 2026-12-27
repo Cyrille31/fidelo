@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.9.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.9.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -13,7 +13,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.RectF
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -69,6 +68,7 @@ import androidx.core.content.FileProvider
 import com.cgexcel.fidelo.ui.BarreFidelo
 import com.cgexcel.fidelo.ui.RATIO_CARTE
 import com.cgexcel.fidelo.ui.fideloViewModel
+import com.cgexcel.fidelo.ui.rememberChoixImage
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -93,9 +93,7 @@ fun RetoucheScreen(id: Long, onRetour: () -> Unit) {
     val portee = rememberCoroutineScope()
     LaunchedEffect(Unit) { vm.messages.collect { bandeau.showSnackbar(it) } }
 
-    val galerie = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        uri?.let(vm::remplacerPar)
-    }
+    val choisirImage = rememberChoixImage(vm::remplacerPar)
     // Au retour de l'éditeur externe, on relit l'image : il a pu la modifier sur place.
     val editeur = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { vm.charger() }
 
@@ -174,7 +172,7 @@ fun RetoucheScreen(id: Long, onRetour: () -> Unit) {
                 }
             }
             OutlinedButton(
-                onClick = { galerie.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                onClick = choisirImage,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Remplacer par une image…") }
             if (image != null) {

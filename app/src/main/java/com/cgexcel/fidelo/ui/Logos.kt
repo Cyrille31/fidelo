@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.9.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.9.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -12,9 +12,6 @@ package com.cgexcel.fidelo.ui
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -91,9 +88,7 @@ fun CarteLogo(logo: Logo, onClick: () -> Unit) {
 @Composable
 fun AutresSourcesLogo(nom: String, onImage: (Uri) -> Unit) {
     val context = LocalContext.current
-    val galerie = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        uri?.let(onImage)
-    }
+    val choisirImage = rememberChoixImage(onImage)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Pas le bon logo ?", style = MaterialTheme.typography.titleSmall)
         Text(
@@ -113,7 +108,7 @@ fun AutresSourcesLogo(nom: String, onImage: (Uri) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Chercher sur Google Images") }
         OutlinedButton(
-            onClick = { galerie.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            onClick = choisirImage,
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Choisir l'image téléchargée") }
     }

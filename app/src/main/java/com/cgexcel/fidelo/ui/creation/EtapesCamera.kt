@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.9.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.9.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -9,9 +9,7 @@
 
 package com.cgexcel.fidelo.ui.creation
 
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.compose.rememberLauncherForActivityResult
+import com.cgexcel.fidelo.ui.rememberChoixImage
 import android.net.Uri
 import android.graphics.Bitmap
 import androidx.camera.core.ImageCapture
@@ -66,10 +64,7 @@ private val Voile = Color.Black.copy(alpha = 0.55f)
 @Composable
 fun EtapeScan(onLu: (String, FormatCode) -> Unit, onManuel: () -> Unit, onImage: (Uri) -> Unit) {
     // Lire le code dans une image : galerie, Google Photos, capture d'écran…
-    val galerie = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        uri?.let(onImage)
-    }
-    val choisirImage = { galerie.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val choisirImage = rememberChoixImage(onImage)
     AvecPermissionCamera(
         alternative = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

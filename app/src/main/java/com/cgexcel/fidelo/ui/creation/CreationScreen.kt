@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.9.0
+ * Auteur : Cyrille Gindre — © 2026 — version 0.9.1
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -10,9 +10,6 @@
 package com.cgexcel.fidelo.ui.creation
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -67,6 +64,7 @@ import com.cgexcel.fidelo.barcode.BarcodeRenderer
 import com.cgexcel.fidelo.barcode.FormatCode
 import com.cgexcel.fidelo.ui.BarreFidelo
 import com.cgexcel.fidelo.ui.AutresSourcesLogo
+import com.cgexcel.fidelo.ui.rememberChoixImage
 import com.cgexcel.fidelo.ui.CarteLogo
 import com.cgexcel.fidelo.ui.couleurDe
 import com.cgexcel.fidelo.ui.initialesDe
@@ -240,10 +238,7 @@ internal fun EtapeSaisie(
 /** Recto : photo cadrée, image de la galerie, ou rien. */
 @Composable
 private fun EtapeRecto(brouillon: Brouillon, vm: CreationViewModel) {
-    val galerie = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        uri?.let(vm::imageChoisie)
-    }
-    val choisirImage = { galerie.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val choisirImage = rememberChoixImage(vm::imageChoisie)
     val recto = brouillon.cheminRecto
 
     if (recto == null) {
