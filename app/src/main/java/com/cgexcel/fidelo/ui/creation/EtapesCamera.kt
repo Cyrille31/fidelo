@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.8.2
+ * Auteur : Cyrille Gindre — © 2026 — version 0.9.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -9,6 +9,10 @@
 
 package com.cgexcel.fidelo.ui.creation
 
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.net.Uri
 import android.graphics.Bitmap
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -60,8 +64,20 @@ private val Voile = Color.Black.copy(alpha = 0.55f)
 
 /** Étape 1 : la caméra cherche un code-barres en continu. */
 @Composable
-fun EtapeScan(onLu: (String, FormatCode) -> Unit, onManuel: () -> Unit) {
-    AvecPermissionCamera(alternative = { Button(onClick = onManuel) { Text("Saisir le numéro à la main") } }) {
+fun EtapeScan(onLu: (String, FormatCode) -> Unit, onManuel: () -> Unit, onImage: (Uri) -> Unit) {
+    // Lire le code dans une image : galerie, Google Photos, capture d'écran…
+    val galerie = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        uri?.let(onImage)
+    }
+    val choisirImage = { galerie.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    AvecPermissionCamera(
+        alternative = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = choisirImage) { Text("Depuis une image…") }
+                Button(onClick = onManuel) { Text("Saisir le numéro") }
+            }
+        },
+    ) {
         val executeur = remember { Executors.newSingleThreadExecutor() }
         val analyseur = remember { AnalyseurCode(onLu) }
         val controleur = rememberControleurCamera {
@@ -96,7 +112,7 @@ fun EtapeScan(onLu: (String, FormatCode) -> Unit, onManuel: () -> Unit) {
             BarreActions(Modifier.align(Alignment.BottomCenter)) {
                 if (patience) {
                     Text(
-                        "La lecture ne vient pas ? Bougez doucement, rapprochez-vous, ou saisissez le numéro.",
+                        "La lecture ne vient pas ? Bougez doucement, rapprochez-vous, choisissez une image ou saisissez le numéro.",
                         color = Color.White,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -105,7 +121,8 @@ fun EtapeScan(onLu: (String, FormatCode) -> Unit, onManuel: () -> Unit) {
                     FilledTonalButton(onClick = {
                         lampe = !lampe
                         controleur.enableTorch(lampe)
-                    }) { Text(if (lampe) "Éteindre la lampe" else "Lampe") }
+                    }) { Text(if (lampe) "Éteindre" else "Lampe") }
+                    FilledTonalButton(onClick = choisirImage) { Text("Image…") }
                     Button(
                         onClick = onManuel,
                         colors = ButtonDefaults.buttonColors(containerColor = RougeFidelo),

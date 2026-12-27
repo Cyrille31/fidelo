@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.8.2
+ * Auteur : Cyrille Gindre — © 2026 — version 0.9.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -32,16 +32,7 @@ import com.google.mlkit.vision.common.InputImage
  */
 class AnalyseurCode(private val onLu: (String, FormatCode) -> Unit) : ImageAnalysis.Analyzer {
 
-    private val scanner = BarcodeScanning.getClient(
-        BarcodeScannerOptions.Builder()
-            .setBarcodeFormats(
-                Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A,
-                Barcode.FORMAT_UPC_E, Barcode.FORMAT_CODE_128, Barcode.FORMAT_CODE_39,
-                Barcode.FORMAT_ITF, Barcode.FORMAT_QR_CODE, Barcode.FORMAT_DATA_MATRIX,
-                Barcode.FORMAT_PDF417, Barcode.FORMAT_AZTEC,
-            )
-            .build(),
-    )
+    private val scanner = BarcodeScanning.getClient(OPTIONS_MLKIT)
 
     private var derniereLecture: String? = null
     private var termine = false
@@ -76,20 +67,33 @@ class AnalyseurCode(private val onLu: (String, FormatCode) -> Unit) : ImageAnaly
 
     fun fermer() = scanner.close()
 
-    private fun formatDe(code: Barcode): FormatCode? = when (code.format) {
-        Barcode.FORMAT_EAN_13 -> FormatCode.EAN_13
-        Barcode.FORMAT_EAN_8 -> FormatCode.EAN_8
-        Barcode.FORMAT_UPC_A -> FormatCode.UPC_A
-        Barcode.FORMAT_UPC_E -> FormatCode.UPC_E
-        Barcode.FORMAT_CODE_128 -> FormatCode.CODE_128
-        Barcode.FORMAT_CODE_39 -> FormatCode.CODE_39
-        Barcode.FORMAT_ITF -> FormatCode.ITF
-        Barcode.FORMAT_QR_CODE -> FormatCode.QR_CODE
-        Barcode.FORMAT_DATA_MATRIX -> FormatCode.DATA_MATRIX
-        Barcode.FORMAT_PDF417 -> FormatCode.PDF_417
-        Barcode.FORMAT_AZTEC -> FormatCode.AZTEC
-        else -> null
-    }
+    private fun formatDe(code: Barcode): FormatCode? = formatMlKit(code.format)
+}
+
+/** Les onze formats de Fidélo, pour ML Kit (caméra et images de la galerie). */
+internal val OPTIONS_MLKIT: BarcodeScannerOptions = BarcodeScannerOptions.Builder()
+    .setBarcodeFormats(
+        Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A,
+        Barcode.FORMAT_UPC_E, Barcode.FORMAT_CODE_128, Barcode.FORMAT_CODE_39,
+        Barcode.FORMAT_ITF, Barcode.FORMAT_QR_CODE, Barcode.FORMAT_DATA_MATRIX,
+        Barcode.FORMAT_PDF417, Barcode.FORMAT_AZTEC,
+    )
+    .build()
+
+/** Format Fidélo correspondant à un format ML Kit, ou null s'il n'est pas accepté. */
+internal fun formatMlKit(format: Int): FormatCode? = when (format) {
+    Barcode.FORMAT_EAN_13 -> FormatCode.EAN_13
+    Barcode.FORMAT_EAN_8 -> FormatCode.EAN_8
+    Barcode.FORMAT_UPC_A -> FormatCode.UPC_A
+    Barcode.FORMAT_UPC_E -> FormatCode.UPC_E
+    Barcode.FORMAT_CODE_128 -> FormatCode.CODE_128
+    Barcode.FORMAT_CODE_39 -> FormatCode.CODE_39
+    Barcode.FORMAT_ITF -> FormatCode.ITF
+    Barcode.FORMAT_QR_CODE -> FormatCode.QR_CODE
+    Barcode.FORMAT_DATA_MATRIX -> FormatCode.DATA_MATRIX
+    Barcode.FORMAT_PDF417 -> FormatCode.PDF_417
+    Barcode.FORMAT_AZTEC -> FormatCode.AZTEC
+    else -> null
 }
 
 /**

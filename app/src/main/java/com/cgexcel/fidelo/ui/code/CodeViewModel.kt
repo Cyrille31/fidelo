@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.8.2
+ * Auteur : Cyrille Gindre — © 2026 — version 0.9.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -10,11 +10,13 @@
 package com.cgexcel.fidelo.ui.code
 
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cgexcel.fidelo.FideloApp
 import com.cgexcel.fidelo.barcode.FormatCode
 import com.cgexcel.fidelo.barcode.VerificationCode
+import com.cgexcel.fidelo.barcode.lireDansImage
 import com.cgexcel.fidelo.data.Carte
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -94,6 +96,25 @@ class CodeViewModel(app: FideloApp, private val id: Long) : ViewModel() {
                     "Le code lu (${format.libelle}) ne se régénère pas à l'identique. " +
                         "Vérifiez le numéro et le format, corrigez-les si besoin.",
                     version = (_proposition.value?.version ?: 0) + 1,
+                )
+                _mode.value = ModeCode.SAISIE
+            }
+        }
+    }
+
+    /** Image choisie dans la galerie : on y cherche le code ; à défaut, retour à la saisie. */
+    fun codeDepuisImage(uri: Uri) {
+        viewModelScope.launch {
+            val lu = depot.images.importer(uri, largeurMax = 2400)?.let { lireDansImage(it) }
+            if (lu != null) {
+                codeLu(lu.first, lu.second)
+            } else {
+                val p = _proposition.value
+                _proposition.value = PropositionCode(
+                    p?.valeur ?: "",
+                    p?.format,
+                    "Aucun code-barres reconnu dans cette image. Saisissez le numéro, ou essayez une image plus nette.",
+                    version = (p?.version ?: 0) + 1,
                 )
                 _mode.value = ModeCode.SAISIE
             }

@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.8.2
+ * Auteur : Cyrille Gindre — © 2026 — version 0.9.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -25,8 +25,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Numéro de version : le seul endroit où il est défini.
-        versionCode = 15
-        versionName = "0.8.2"
+        versionCode = 16
+        versionName = "0.9.0"
 
         // Le décodeur de ML Kit est une bibliothèque native, fournie pour quatre
         // familles de processeurs. Les téléphones n'utilisent que les deux ARM ;

@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.8.2
+ * Auteur : Cyrille Gindre — © 2026 — version 0.9.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -15,6 +15,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cgexcel.fidelo.barcode.FormatCode
 import com.cgexcel.fidelo.barcode.VerificationCode
+import com.cgexcel.fidelo.barcode.lireDansImage
 import com.cgexcel.fidelo.data.Carte
 import com.cgexcel.fidelo.data.CarteRepository
 import com.cgexcel.fidelo.data.carteAvecLogo
@@ -108,6 +109,21 @@ class CreationViewModel(private val depot: CarteRepository) : ViewModel() {
                         alerte = "Le code lu (${format.libelle}) ne se régénère pas à l'identique. " +
                             "Vérifiez le numéro et le format, corrigez-les si besoin.",
                     )
+                }
+                aller(Etape.SAISIE)
+            }
+        }
+    }
+
+    /** Image choisie dans la galerie : on y cherche le code ; à défaut, on passe à la saisie. */
+    fun codeDepuisImage(uri: Uri) {
+        viewModelScope.launch {
+            val lu = images.importer(uri, largeurMax = 2400)?.let { lireDansImage(it) }
+            if (lu != null) {
+                codeLu(lu.first, lu.second)
+            } else {
+                _brouillon.update {
+                    it.copy(alerte = "Aucun code-barres reconnu dans cette image. Saisissez le numéro, ou essayez une image plus nette.")
                 }
                 aller(Etape.SAISIE)
             }

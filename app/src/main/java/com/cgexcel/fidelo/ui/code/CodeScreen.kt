@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.8.2
+ * Auteur : Cyrille Gindre — © 2026 — version 0.9.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -49,7 +49,7 @@ fun CodeScreen(id: Long, onRetour: () -> Unit) {
     Scaffold(topBar = { BarreFidelo(mode.titre, onRetour = retour) }) { marges ->
         Box(Modifier.padding(marges).fillMaxSize()) {
             when (mode) {
-                ModeCode.SCAN -> EtapeScan(onLu = vm::codeLu, onManuel = { vm.retour() })
+                ModeCode.SCAN -> EtapeScan(onLu = vm::codeLu, onManuel = { vm.retour() }, onImage = vm::codeDepuisImage)
                 ModeCode.PHOTO -> EtapePhoto(
                     titre = "Dernier recours : photographiez le code-barres",
                     detail = "Bien net et bien droit. La photo sera présentée telle quelle en caisse : " +

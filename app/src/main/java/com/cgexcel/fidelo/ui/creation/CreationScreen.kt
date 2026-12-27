@@ -1,6 +1,6 @@
 /*
  * CGExcel — Fidélo
- * Auteur : Cyrille Gindre — © 2026 — version 0.8.2
+ * Auteur : Cyrille Gindre — © 2026 — version 0.9.0
  * Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
  * En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
  * action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
@@ -94,7 +94,7 @@ fun CreationScreen(onQuitter: () -> Unit, onCree: (Long, Boolean) -> Unit) {
     Scaffold(topBar = { BarreFidelo(etape.titre, onRetour = retour) }) { marges ->
         Box(Modifier.padding(marges).fillMaxSize()) {
             when (etape) {
-                Etape.SCAN -> EtapeScan(onLu = vm::codeLu, onManuel = vm::saisieManuelle)
+                Etape.SCAN -> EtapeScan(onLu = vm::codeLu, onManuel = vm::saisieManuelle, onImage = vm::codeDepuisImage)
                 Etape.SAISIE -> EtapeSaisie(
                     valeurInitiale = brouillon.valeur,
                     formatInitial = brouillon.format,
@@ -250,11 +250,11 @@ private fun EtapeRecto(brouillon: Brouillon, vm: CreationViewModel) {
         EtapePhoto(
             titre = "Photographiez le recto de la carte",
             detail = "Placez la carte dans le cadre. Carte sans support physique ? " +
-                "Choisissez plutôt une image (logo, capture d'écran).",
+                "Choisissez plutôt une image de la galerie ou de Google Photos.",
             ratio = RATIO_CARTE,
             onPhoto = vm::photoRecto,
         ) {
-            FilledTonalButton(onClick = choisirImage) { Text("Image…") }
+            FilledTonalButton(onClick = choisirImage) { Text("Galerie…") }
             FilledTonalButton(onClick = vm::versNom) { Text("Passer") }
         }
     } else {
