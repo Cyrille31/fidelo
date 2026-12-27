@@ -67,7 +67,7 @@ augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
 - Création d'une carte en quatre temps :
   1. **code-barres** : scan par la caméra, depuis la carte ou depuis l'écran
      d'un autre téléphone, ou lecture dans une **image** (bouton « Image… » :
-     au choix Google Photos, Galerie… ). Le code lu est régénéré puis relu pour s'assurer
+     au choix Google Photos, Galerie…). Le code lu est régénéré puis relu pour s'assurer
      qu'il est identique ; à défaut, saisie manuelle du numéro et du format, et
      en dernier recours photo du code (qualité moindre, signalée) ;
   2. **recto** : photo cadrée de la carte, ou image choisie dans la galerie
