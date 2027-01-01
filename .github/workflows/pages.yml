@@ -1,0 +1,49 @@
+# CGExcel — Fidélo (version web) — Cyrille Gindre — © 2026 — version 0.1.0
+# Licence MIT + BAL 1.0 — Bonne Action License (voir LICENSE).
+# En échange, une seule chose vous est demandée, sur l'honneur : faire une bonne
+# action chaque jour. Aider un voisin, sourire à un inconnu, ramasser un papier…
+# c'est vous qui voyez.
+#
+# Publie la version web (dossier web/) sur GitHub Pages à chaque push sur main
+# qui la modifie : https://cyrille31.github.io/fidelo/
+# Prérequis, une seule fois : Settings › Pages › Source : « GitHub Actions ».
+
+name: Publication de la version web
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Contrôle : chaque fichier JavaScript de l'application doit être du code valide.
+      - name: Vérifier la syntaxe
+        run: |
+          for f in web/js/*.js web/sw.js; do
+            node --input-type=module --check < "$f" || { echo "Erreur de syntaxe : $f"; exit 1; }
+          done
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: publication
+        uses: actions/deploy-pages@v4

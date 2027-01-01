@@ -13,7 +13,10 @@ name: Compilation de l'APK
 on:
   push:
     branches: [main]
+    # La version web (dossier web/) a son propre workflow, pages.yml.
+    paths-ignore: ['web/**', '.github/workflows/pages.yml']
   pull_request:
+    paths-ignore: ['web/**', '.github/workflows/pages.yml']
   workflow_dispatch: # bouton « Run workflow » pour relancer à la main
 
 permissions:

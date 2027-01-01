@@ -1,6 +1,8 @@
 # Fidélo
 
-Application Android de cartes de fidélité : sobre, sans compte, sans publicité. Elle propose d'emblée la carte du magasin où vous vous trouvez.
+Application de cartes de fidélité : sobre, sans compte, sans publicité. Elle propose d'emblée la carte du magasin où vous vous trouvez.
+Elle existe en application Android (APK) et en **version web installable**
+pour iPhone (voir plus bas).
 
 Marque **CGExcel** — auteur **Cyrille Gindre** — © 2026.
 
@@ -123,6 +125,55 @@ augmenter `versionName` (et `versionCode`) dans `app/build.gradle.kts`.
   reculez ou rapprochez-vous. La lecture est continue, il suffit de bouger.
 - Bouton « Lampe » pour les cartes physiques dans la pénombre.
 
+## Version web pour iPhone (version 0.1.0)
+
+Adresse : **https://cyrille31.github.io/fidelo/**
+
+### Installer sur l'iPhone
+
+1. Ouvrez l'adresse dans **Safari**.
+2. Touchez **Partager**, puis **« Sur l'écran d'accueil »**.
+3. Fidélo apparaît avec son icône et s'ouvre comme une application, hors ligne.
+
+Pour passer vos cartes d'Android à l'iPhone : exportez une sauvegarde dans
+l'application Android, envoyez le `.zip` sur l'iPhone (iCloud Drive, mail…),
+puis menu ⋮ › « Importer une sauvegarde ». Le format est le même dans les deux sens.
+
+### Ce qu'elle fait
+
+Comme l'application Android : grille (« À proximité », favoris, ordre
+alphabétique, 2 à 4 colonnes), recherche, fiche avec le code redessiné noir sur
+blanc et le numéro par groupes de 3, scan par la caméra (contrôle par
+régénération), lecture dans une image, saisie avec format automatique, photo du
+code en dernier recours, recto (photo ou photothèque) avec recadrage, logos
+(Wikidata, Commons, Google Images), commentaire, favoris, lieux avec nom de
+commune proposé, magasins proches (OpenStreetMap), sauvegarde `.zip`.
+
+En plus : un **QR code scanné est redessiné à l'identique** (même niveau de
+correction, même taille de grille, même masque), car le lecteur web donne ces
+réglages. Ils sont gardés dans la sauvegarde (champ `reglages`, ignoré par Android).
+
+### Limites par rapport à Android
+
+- **Luminosité** : Safari ne permet pas de la forcer ; montez-la à la main en
+  caisse. L'écran reste allumé sur la fiche (iOS 16.4 et plus récents).
+- **Rotation** : elle ne peut pas être bloquée sur la fiche.
+- **Lampe** : proposée seulement si le navigateur la permet (pas sur iPhone).
+- **Retouche poussée** : « Envoyer l'image dans Photos… », retouche avec
+  l'éditeur de Photos, puis « Remplacer par une image… ».
+- **Mises à jour** : automatiques ; un bandeau « Mettre à jour » apparaît
+  quand une nouvelle version est publiée.
+- **Sauvegardes** : les données restent dans Safari, sur le téléphone. Exportez
+  une sauvegarde de temps en temps.
+
+### Publication (pour le développeur)
+
+Le workflow `.github/workflows/pages.yml` publie le dossier `web/` sur GitHub
+Pages à chaque push sur `main` qui le modifie. Réglage à faire une seule fois :
+**Settings › Pages › Source : « GitHub Actions »**. Le numéro de version est
+dans `web/js/version.js` et `web/sw.js` (changer ce dernier déclenche la mise à
+jour sur les téléphones).
+
 ## Confidentialité
 
 Pas de compte, pas de publicité, pas de serveur. Internet ne sert qu'à deux
@@ -144,6 +195,10 @@ OpenStreetMap (service public Overpass) la position arrondie à 100 m environ et
 les noms de vos enseignes, à l'ouverture de l'application ; au plus une fois
 toutes les 10 minutes, sauf déplacement de plus de 300 m.
 
+Version web : mêmes envois, à une différence près. Le nom de la commune d'un
+lieu est demandé à OpenStreetMap (service Nominatim) plutôt qu'à Google. Les
+données restent dans le navigateur du téléphone (Safari), sans serveur.
+
 ## Organisation du code
 
 | Dossier | Rôle |
@@ -158,6 +213,9 @@ toutes les 10 minutes, sauf déplacement de plus de 300 m.
 | `gradle/libs.versions.toml` | versions des bibliothèques, chacune justifiée |
 | `.github/workflows/build.yml` | compilation automatique de l'APK |
 | `fidelo-icones` | sources des icônes (SVG, image Play Store) |
+| `web` | version web installable (iPhone) : `index.html`, `js/` (un module par sujet), `css/`, `sw.js` (hors ligne) |
+| `web/vendor` | bibliothèques embarquées, voir `web/vendor/LISEZMOI.md` |
+| `.github/workflows/pages.yml` | publication de la version web sur GitHub Pages |
 
 ## Licence
 
